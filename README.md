@@ -18,6 +18,12 @@ operational hardening expected of a production HR product.
 - **Multi-tenant SaaS** — shared-database tenancy with a tenant key on every row,
   automatic per-request query scoping, per-tenant uniqueness, and self-serve
   workspace signup. Isolation is proven by tests ([`docs/MULTITENANCY.md`](docs/MULTITENANCY.md)).
+- **Billing & subscriptions** — Free/Growth/Enterprise plans in INR, a pluggable
+  payment gateway (Razorpay-ready; a manual gateway works with no keys), paid
+  invoices, seat limits and owner-only billing ([`docs/BILLING.md`](docs/BILLING.md)).
+- **Premium, accessible UI** — a cohesive design system with self-hosted type
+  (Inter + Space Grotesk), light/dark themes, server-rendered SVG charts and a
+  strict Content-Security-Policy (no inline styles or scripts).
 
 - **Role-based access control** — six distinct actor types, not one "admin".
 - **Separation of duties** — nobody approves their own leave or processes their
@@ -49,25 +55,29 @@ operational hardening expected of a production HR product.
 
 ## Screens
 
-| Workspace signup | Dashboard | Reports & analytics |
+| Pricing & plans | Dashboard | Billing & seats |
 |---|---|---|
-| ![Signup](docs/images/signup.png) | ![Dashboard](docs/images/dashboard.png) | ![Reports](docs/images/reports.png) |
+| ![Pricing](docs/images/pricing.png) | ![Dashboard](docs/images/dashboard.png) | ![Billing](docs/images/billing.png) |
 
-| Employee profile | Recruiting pipeline | Candidate scorecard |
+| Workspace signup | Reports & analytics | Employee profile |
 |---|---|---|
-| ![Profile](docs/images/employee-profile.png) | ![Pipeline](docs/images/ats-pipeline.png) | ![Candidate](docs/images/ats-application.png) |
+| ![Signup](docs/images/signup.png) | ![Reports](docs/images/reports.png) | ![Profile](docs/images/employee-profile.png) |
 
-| Performance cycle | Review & goals | Org chart |
+| Recruiting pipeline | Candidate scorecard | Org chart |
 |---|---|---|
-| ![Performance](docs/images/perf-cycle.png) | ![Review](docs/images/perf-review.png) | ![Org chart](docs/images/org-chart.png) |
+| ![Pipeline](docs/images/ats-pipeline.png) | ![Candidate](docs/images/ats-application.png) | ![Org chart](docs/images/org-chart.png) |
 
-| Onboarding | Directory | Payslip |
+| Performance cycle | Review & goals | Onboarding |
 |---|---|---|
-| ![Onboarding](docs/images/onboarding.png) | ![Directory](docs/images/directory.png) | ![Payslip](docs/images/payslip.png) |
+| ![Performance](docs/images/perf-cycle.png) | ![Review](docs/images/perf-review.png) | ![Onboarding](docs/images/onboarding.png) |
 
-| Sign in | Employee self-service | Dark mode |
+| Directory | Payslip | Dark mode |
 |---|---|---|
-| ![Login](docs/images/login.png) | ![Portal](docs/images/employee-portal.png) | ![Dark](docs/images/dashboard-dark.png) |
+| ![Directory](docs/images/directory.png) | ![Payslip](docs/images/payslip.png) | ![Dark](docs/images/dashboard-dark.png) |
+
+| Sign in | | |
+|---|---|---|
+| ![Login](docs/images/login.png) | | |
 
 See [`docs/FEATURES.md`](docs/FEATURES.md) for the full screen-by-screen tour,
 including the directory, announcements, notifications and mobile views.
@@ -129,6 +139,7 @@ docker compose up -d --build
 |---|---|
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Full feature tour with every screen |
 | [`docs/MULTITENANCY.md`](docs/MULTITENANCY.md) | How shared-DB multi-tenancy & isolation work |
+| [`docs/BILLING.md`](docs/BILLING.md) | Plans, the pluggable gateway, invoices & seat limits |
 | [`docs/API.md`](docs/API.md) | REST API: authentication, endpoints, scoping |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | What is built and what is planned next |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, layers, request flow, how it scales |
@@ -149,7 +160,7 @@ django-axes (lockout) · django-otp (TOTP MFA) · Docker · GitHub Actions.
 
 ## Tech at a glance
 
-- **~5,500 lines** of application code, **118 automated tests**, **90% coverage**,
+- **~6,000 lines** of application code, **126 automated tests**, **90% coverage**,
   passing on both SQLite and MySQL.
 - CI runs `ruff`, `bandit`, `pip-audit`, Django deploy checks and the full test
   matrix on every push.

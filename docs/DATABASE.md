@@ -31,6 +31,8 @@ user to one. Globally-unique fields are unique **per organization** via composit
 |---|---|---|
 | `Organization` | A tenant (company workspace) | Unique `slug`; plan, country, currency, seats |
 | `Membership` | Which organization a user acts within | One per user (OneToOne) |
+| `Subscription` | A workspace's plan and lifecycle | One per organization (OneToOne); plan, status, seats, period |
+| `Invoice` | A billing charge | Unique `number`; amount, currency, period, status |
 
 ## Tables
 

@@ -151,6 +151,17 @@ or any load balancer with no stickiness required.
 
 ---
 
+## Design system
+
+The UI is a single, token-driven design system in one stylesheet, with light and
+dark themes set by CSS custom properties on `[data-theme]`. Type is **self-hosted**
+(Inter for UI, Space Grotesk for display headings and figures) so there is no
+third-party font request. All styling lives in `style.css` and all behaviour in
+self-hosted JS: a strict Content-Security-Policy forbids inline styles and
+scripts, and a test (`test_pages_have_no_inline_code`) enforces it. Charts and
+icons are server-rendered SVG (`core/templatetags/ui.py`), so no client chart
+library is shipped.
+
 ## Multi-tenancy
 
 PeopleHub is a shared-database, shared-schema multi-tenant app. `Organization` is

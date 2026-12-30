@@ -28,6 +28,12 @@ work end-to-end, rather than many shallow ones.
 - **Employee documents**: upload contracts, ID proofs and certificates with
   per-document visibility and access-controlled download.
 
+### Billing & subscriptions
+- Free / Growth / Enterprise plans (INR) with a pluggable payment gateway
+  (Razorpay-ready; a manual gateway makes the flow work with no keys).
+- Subscribe / change / cancel, paid invoices, and **seat limits** enforced on
+  employee creation. Owner-only billing area. See [`BILLING.md`](BILLING.md).
+
 ### Multi-tenancy (SaaS foundation)
 - **Shared-database multi-tenancy**: an `Organization` (tenant) with a tenant key
   on every row, automatic per-request query scoping, and per-tenant uniqueness.
@@ -78,13 +84,13 @@ half-built inclusion here:
 
 1. **Single sign-on (SSO)** — SAML / OIDC ("Sign in with Google/Microsoft") and
    WebAuthn passkeys as a stronger second factor, ideally per-tenant.
-2. **Billing & subscriptions** — plan limits (seats), Razorpay/Stripe, and the
-   self-serve upgrade flow that turns the signup foundation into revenue.
-3. **India payroll compliance** — PF / ESI / TDS / professional tax, Form 16,
+2. **India payroll compliance** — PF / ESI / TDS / professional tax, Form 16,
    the regulated core that makes it a true payroll product.
+3. **Live payments** — wire the Razorpay gateway stub to real checkout and
+   webhooks, plus dunning for failed renewals.
 
-> Applicant tracking (ATS), performance management and multi-tenancy were on this
-> list and have now shipped — see the matching sections under "Delivered" above.
+> Applicant tracking (ATS), performance management, multi-tenancy and billing
+> were on this list and have now shipped — see the matching sections under "Delivered" above.
 
 ## Also under consideration
 

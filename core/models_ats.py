@@ -11,12 +11,14 @@ from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 
+from .tenancy import TenantOwned
+
 
 def resume_path(instance, filename):
     return f"resumes/{uuid.uuid4().hex}/{filename}"
 
 
-class JobPosting(models.Model):
+class JobPosting(TenantOwned):
     class Employment(models.TextChoices):
         FULL_TIME = "full_time", "Full-time"
         PART_TIME = "part_time", "Part-time"
@@ -44,7 +46,7 @@ class JobPosting(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True, editable=False)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-created_at"]
         permissions = [("manage_recruitment", "Can manage job postings and candidates")]
 
@@ -60,7 +62,7 @@ class JobPosting(models.Model):
         return self.title
 
 
-class Candidate(models.Model):
+class Candidate(TenantOwned):
     class Source(models.TextChoices):
         DIRECT = "direct", "Direct application"
         REFERRAL = "referral", "Employee referral"
@@ -78,7 +80,7 @@ class Candidate(models.Model):
                               validators=[FileExtensionValidator(["pdf", "doc", "docx", "txt", "rtf"])])
     created_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["full_name"]
 
     def clean(self):
@@ -88,7 +90,7 @@ class Candidate(models.Model):
         return self.full_name
 
 
-class Application(models.Model):
+class Application(TenantOwned):
     class Stage(models.TextChoices):
         APPLIED = "applied", "Applied"
         SCREENING = "screening", "Screening"
@@ -115,7 +117,7 @@ class Application(models.Model):
     decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    editable=False, related_name="+")
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-applied_at"]
         constraints = [models.UniqueConstraint(fields=["job", "candidate"], name="unique_application"),
                        models.CheckConstraint(check=models.Q(rating__lte=5), name="rating_max_5")]
@@ -132,7 +134,7 @@ class Application(models.Model):
         return f"{self.candidate} → {self.job}"
 
 
-class Interview(models.Model):
+class Interview(TenantOwned):
     class Mode(models.TextChoices):
         PHONE = "phone", "Phone"
         VIDEO = "video", "Video"
@@ -157,21 +159,21 @@ class Interview(models.Model):
                                    related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["scheduled_for"]
 
     def __str__(self):
         return f"{self.round_name} · {self.application.candidate}"
 
 
-class ApplicationNote(models.Model):
+class ApplicationNote(TenantOwned):
     application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="notes")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, editable=False,
                                related_name="+")
     text = models.CharField(max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-created_at"]
 
     def __str__(self):

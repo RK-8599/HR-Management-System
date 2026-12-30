@@ -7,14 +7,40 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import audit
-from .models import Announcement, Attendance, AttendanceRegularization, Employee, EmployeeChecklist, Notification, PayrollComponent
+from .models import (
+    Announcement,
+    Attendance,
+    AttendanceRegularization,
+    Employee,
+    EmployeeChecklist,
+    Membership,
+    Notification,
+    PayrollComponent,
+)
 from .policies import is_manager_of, is_self
+from .tenancy import get_current_organization
 
 # --- Notifications --------------------------------------------------------------
 
+def _organization_for(user):
+    """A notification belongs to the recipient's tenant (fall back to the active
+    request tenant), so it's correct even when raised outside a web request."""
+    org = get_current_organization()
+    if org is not None:
+        return org
+    membership = Membership.objects.filter(user=user).first()
+    if membership:
+        return membership.organization
+    profile = getattr(user, "employee_profile", None)
+    return profile.organization if profile else None
+
+
 def notify_user(user, text, url="", level="info"):
     if user_id := getattr(user, "pk", None):
-        Notification.objects.create(recipient_id=user_id, text=text[:255], url=url, level=level)
+        org = _organization_for(user)
+        if org is not None:
+            Notification.objects.create(recipient_id=user_id, organization=org,
+                                        text=text[:255], url=url, level=level)
 
 
 def notify_employee(employee, text, url="", level="info"):

@@ -9,6 +9,19 @@ captured in the default light theme unless noted.
 
 ---
 
+## Workspaces (multi-tenant)
+
+![Create your workspace](images/signup.png)
+
+PeopleHub is multi-tenant: every company runs in its own isolated **workspace**.
+A new company self-serves from the signup page — it picks a workspace address and
+creates an owner account, and gets an empty, private organization in seconds. All
+of that company's data (employees, payroll, candidates, reviews…) is scoped to
+its workspace; one tenant can never see or collide with another's data. See
+[`MULTITENANCY.md`](MULTITENANCY.md) for how the isolation is enforced and tested.
+
+---
+
 ## Sign in
 
 ![Login](images/login.png)

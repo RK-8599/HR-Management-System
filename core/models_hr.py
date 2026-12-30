@@ -12,12 +12,14 @@ from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .tenancy import TenantOwned
+
 
 def document_path(instance, filename):
     return f"employee_docs/{instance.employee_id}/{uuid.uuid4().hex}/{filename}"
 
 
-class EmployeeDocument(models.Model):
+class EmployeeDocument(TenantOwned):
     class Category(models.TextChoices):
         CONTRACT = "contract", "Contract / offer"
         ID = "id", "ID proof"
@@ -34,7 +36,7 @@ class EmployeeDocument(models.Model):
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, editable=False, related_name="+")
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-uploaded_at"]
 
     def clean(self):
@@ -50,31 +52,32 @@ class EmployeeDocument(models.Model):
         return self.title
 
 
-class PayComponent(models.Model):
+class PayComponent(TenantOwned):
     """A reusable earning or deduction, e.g. HRA, Provident Fund, Professional Tax."""
     class Kind(models.TextChoices):
         EARNING = "earning", "Earning"
         DEDUCTION = "deduction", "Deduction"
 
-    name = models.CharField(max_length=60, unique=True)
+    name = models.CharField(max_length=60)
     kind = models.CharField(max_length=10, choices=Kind.choices)
     taxable = models.BooleanField(default=True)
     active = models.BooleanField(default=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["kind", "name"]
+        constraints = [models.UniqueConstraint(fields=["organization", "name"], name="unique_paycomponent_name")]
 
     def __str__(self):
         return self.name
 
 
-class SalaryComponent(models.Model):
+class SalaryComponent(TenantOwned):
     """A recurring component on an employee's salary structure."""
     employee = models.ForeignKey("Employee", on_delete=models.CASCADE, related_name="salary_components")
     component = models.ForeignKey(PayComponent, on_delete=models.PROTECT, related_name="+")
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["component__kind", "component__name"]
         constraints = [models.UniqueConstraint(fields=["employee", "component"], name="unique_salary_component")]
 
@@ -97,7 +100,7 @@ class PayrollComponent(models.Model):
         return f"{self.name}: {self.amount}"
 
 
-class Announcement(models.Model):
+class Announcement(TenantOwned):
     title = models.CharField(max_length=150)
     body = models.TextField(max_length=4000)
     pinned = models.BooleanField(default=False)
@@ -106,7 +109,7 @@ class Announcement(models.Model):
     posted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, editable=False, related_name="+")
     posted_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-pinned", "-starts_on", "-pk"]
 
     def clean(self):
@@ -117,7 +120,7 @@ class Announcement(models.Model):
         return self.title
 
 
-class Notification(models.Model):
+class Notification(TenantOwned):
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     text = models.CharField(max_length=255)
     url = models.CharField(max_length=200, blank=True)
@@ -125,7 +128,7 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     read_at = models.DateTimeField(null=True, blank=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-pk"]
         indexes = [models.Index(fields=["recipient", "read_at"], name="notif_inbox")]
 
@@ -133,7 +136,7 @@ class Notification(models.Model):
         return self.text
 
 
-class ChecklistTemplate(models.Model):
+class ChecklistTemplate(TenantOwned):
     class Stage(models.TextChoices):
         ONBOARDING = "onboarding", "Onboarding"
         OFFBOARDING = "offboarding", "Offboarding"
@@ -142,7 +145,7 @@ class ChecklistTemplate(models.Model):
     stage = models.CharField(max_length=12, choices=Stage.choices, default=Stage.ONBOARDING)
     active = models.BooleanField(default=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["stage", "name"]
 
     def __str__(self):
@@ -161,13 +164,13 @@ class ChecklistTemplateItem(models.Model):
         return self.text
 
 
-class EmployeeChecklist(models.Model):
+class EmployeeChecklist(TenantOwned):
     employee = models.ForeignKey("Employee", on_delete=models.CASCADE, related_name="checklists")
     template = models.ForeignKey(ChecklistTemplate, on_delete=models.PROTECT, related_name="+")
     stage = models.CharField(max_length=12, choices=ChecklistTemplate.Stage.choices)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-pk"]
 
     @property
@@ -196,7 +199,7 @@ class EmployeeChecklistItem(models.Model):
         return self.text
 
 
-class AttendanceRegularization(models.Model):
+class AttendanceRegularization(TenantOwned):
     """An employee's request to add or correct an attendance record for a past day."""
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
@@ -214,7 +217,7 @@ class AttendanceRegularization(models.Model):
     decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    editable=False, related_name="+")
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-submitted_at"]
         permissions = [("decide_regularization", "Can approve or reject attendance regularizations")]
 

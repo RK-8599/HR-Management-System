@@ -28,6 +28,14 @@ work end-to-end, rather than many shallow ones.
 - **Employee documents**: upload contracts, ID proofs and certificates with
   per-document visibility and access-controlled download.
 
+### Multi-tenancy (SaaS foundation)
+- **Shared-database multi-tenancy**: an `Organization` (tenant) with a tenant key
+  on every row, automatic per-request query scoping, and per-tenant uniqueness.
+- **Self-serve workspace signup** that provisions an organization, its owner (an
+  HR Admin) and their membership atomically.
+- Hard isolation enforced at three layers (request, queryset, write) and proven
+  by tests — see [`MULTITENANCY.md`](MULTITENANCY.md).
+
 ### Performance management
 - **Review cycles** (self-review and manager-review due dates) that, once
   launched, open a self review for every active employee and a manager review
@@ -69,12 +77,14 @@ These are genuine modules, each worth its own focused branch rather than a
 half-built inclusion here:
 
 1. **Single sign-on (SSO)** — SAML / OIDC ("Sign in with Google/Microsoft") and
-   WebAuthn passkeys as a stronger second factor.
-2. **Multi-tenancy** — multiple companies in one deployment with isolated data.
+   WebAuthn passkeys as a stronger second factor, ideally per-tenant.
+2. **Billing & subscriptions** — plan limits (seats), Razorpay/Stripe, and the
+   self-serve upgrade flow that turns the signup foundation into revenue.
+3. **India payroll compliance** — PF / ESI / TDS / professional tax, Form 16,
+   the regulated core that makes it a true payroll product.
 
-> Applicant tracking (ATS) and performance management were on this list and have
-> now shipped — see **Recruiting** and **Performance management** under
-> "Delivered" above.
+> Applicant tracking (ATS), performance management and multi-tenancy were on this
+> list and have now shipped — see the matching sections under "Delivered" above.
 
 ## Also under consideration
 

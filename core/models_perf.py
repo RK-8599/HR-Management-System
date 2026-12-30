@@ -9,8 +9,10 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .tenancy import TenantOwned
 
-class ReviewCycle(models.Model):
+
+class ReviewCycle(TenantOwned):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         ACTIVE = "active", "Active"
@@ -27,7 +29,7 @@ class ReviewCycle(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     launched_at = models.DateTimeField(null=True, blank=True, editable=False)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-period_start"]
         permissions = [("manage_review_cycle", "Can create and launch review cycles")]
 
@@ -43,7 +45,7 @@ class ReviewCycle(models.Model):
         return self.name
 
 
-class Goal(models.Model):
+class Goal(TenantOwned):
     class Status(models.TextChoices):
         NOT_STARTED = "not_started", "Not started"
         IN_PROGRESS = "in_progress", "In progress"
@@ -66,7 +68,7 @@ class Goal(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-created_at"]
         constraints = [models.CheckConstraint(check=models.Q(progress__lte=100), name="goal_progress_max_100")]
 
@@ -78,7 +80,7 @@ class Goal(models.Model):
         return self.title
 
 
-class Review(models.Model):
+class Review(TenantOwned):
     class Kind(models.TextChoices):
         SELF = "self", "Self review"
         MANAGER = "manager", "Manager review"
@@ -109,7 +111,7 @@ class Review(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True, editable=False)
     acknowledged_at = models.DateTimeField(null=True, blank=True, editable=False)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["employee__first_name", "kind"]
         constraints = [
             models.UniqueConstraint(fields=["cycle", "employee", "kind"], name="unique_review_per_kind"),

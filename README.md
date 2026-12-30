@@ -1,9 +1,10 @@
 # PeopleHub — HR Management System
 
-PeopleHub is a role-based HR management web application built with Django and
-MySQL. It manages employees, departments, attendance, leave, payroll and
-employee self-service, with the access control, auditability and operational
-hardening expected of a production HR product.
+PeopleHub is a **multi-tenant** HR management platform built with Django and
+MySQL: many companies run in one deployment, each in its own isolated workspace.
+It manages employees, departments, attendance, leave, payroll, recruiting,
+performance and employee self-service, with the access control, auditability and
+operational hardening expected of a production HR product.
 
 > **Status:** reference / educational product build. It is secure by design and
 > covered by automated tests and a penetration test (see
@@ -13,6 +14,10 @@ hardening expected of a production HR product.
 ---
 
 ## Highlights
+
+- **Multi-tenant SaaS** — shared-database tenancy with a tenant key on every row,
+  automatic per-request query scoping, per-tenant uniqueness, and self-serve
+  workspace signup. Isolation is proven by tests ([`docs/MULTITENANCY.md`](docs/MULTITENANCY.md)).
 
 - **Role-based access control** — six distinct actor types, not one "admin".
 - **Separation of duties** — nobody approves their own leave or processes their
@@ -44,25 +49,25 @@ hardening expected of a production HR product.
 
 ## Screens
 
-| Dashboard | Reports & analytics | Employee profile |
+| Workspace signup | Dashboard | Reports & analytics |
 |---|---|---|
-| ![Dashboard](docs/images/dashboard.png) | ![Reports](docs/images/reports.png) | ![Profile](docs/images/employee-profile.png) |
+| ![Signup](docs/images/signup.png) | ![Dashboard](docs/images/dashboard.png) | ![Reports](docs/images/reports.png) |
 
-| Recruiting pipeline | Candidate / scorecard | Payslip |
+| Employee profile | Recruiting pipeline | Candidate scorecard |
 |---|---|---|
-| ![Pipeline](docs/images/ats-pipeline.png) | ![Candidate](docs/images/ats-application.png) | ![Payslip](docs/images/payslip.png) |
+| ![Profile](docs/images/employee-profile.png) | ![Pipeline](docs/images/ats-pipeline.png) | ![Candidate](docs/images/ats-application.png) |
 
 | Performance cycle | Review & goals | Org chart |
 |---|---|---|
 | ![Performance](docs/images/perf-cycle.png) | ![Review](docs/images/perf-review.png) | ![Org chart](docs/images/org-chart.png) |
 
-| Onboarding | Directory | Dark mode |
+| Onboarding | Directory | Payslip |
 |---|---|---|
-| ![Onboarding](docs/images/onboarding.png) | ![Directory](docs/images/directory.png) | ![Dark](docs/images/dashboard-dark.png) |
+| ![Onboarding](docs/images/onboarding.png) | ![Directory](docs/images/directory.png) | ![Payslip](docs/images/payslip.png) |
 
-| Sign in | Employee self-service | Leave |
+| Sign in | Employee self-service | Dark mode |
 |---|---|---|
-| ![Login](docs/images/login.png) | ![Portal](docs/images/employee-portal.png) | ![Leave](docs/images/leaves.png) |
+| ![Login](docs/images/login.png) | ![Portal](docs/images/employee-portal.png) | ![Dark](docs/images/dashboard-dark.png) |
 
 See [`docs/FEATURES.md`](docs/FEATURES.md) for the full screen-by-screen tour,
 including the directory, announcements, notifications and mobile views.
@@ -123,6 +128,7 @@ docker compose up -d --build
 | Document | What's in it |
 |---|---|
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Full feature tour with every screen |
+| [`docs/MULTITENANCY.md`](docs/MULTITENANCY.md) | How shared-DB multi-tenancy & isolation work |
 | [`docs/API.md`](docs/API.md) | REST API: authentication, endpoints, scoping |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | What is built and what is planned next |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, layers, request flow, how it scales |
@@ -143,7 +149,7 @@ django-axes (lockout) · django-otp (TOTP MFA) · Docker · GitHub Actions.
 
 ## Tech at a glance
 
-- **~5,000 lines** of application code, **108 automated tests**, **89% coverage**,
+- **~5,500 lines** of application code, **118 automated tests**, **90% coverage**,
   passing on both SQLite and MySQL.
 - CI runs `ruff`, `bandit`, `pip-audit`, Django deploy checks and the full test
   matrix on every push.

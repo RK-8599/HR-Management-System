@@ -27,7 +27,7 @@ coverage run --source=core,hrms manage.py test --settings=hrms.test_settings
 coverage report --omit='*/tests/*,*/migrations/*'
 ```
 
-Current: **108 tests, 89% line coverage**, green on SQLite and MySQL.
+Current: **118 tests, 90% line coverage**, green on SQLite and MySQL.
 
 ## What's covered
 
@@ -39,6 +39,7 @@ Current: **108 tests, 89% line coverage**, green on SQLite and MySQL.
 | `core/tests/test_product.py` | Leave accrual/carry-forward/half-day, salary components & payslip totals, document upload validation, announcements, checklists, attendance regularisation, reports & REST API scoping |
 | `core/tests/test_ats.py` | Recruiting pipeline stage moves, interview feedback, candidate access scoping (hiring-manager vs recruiter), duplicate-application guard, and the hire → employee + onboarding flow |
 | `core/tests/test_performance.py` | Review-cycle launch (self + manager reviews, idempotent), submit/acknowledge flow, rating-required and closed-cycle guards, self/manager edit scoping, goals progress→status, and manager visibility of reports' goals |
+| `core/tests/test_tenancy.py` | Multi-tenant isolation: per-tenant querysets, write stamping, per-org uniqueness, cross-tenant HTTP access returns 404/hidden, middleware org resolution, and atomic workspace signup |
 
 Each of the ten defects from the original prototype
 ([`BUGFIXES.md`](BUGFIXES.md)) has at least one regression test.

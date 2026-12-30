@@ -151,6 +151,24 @@ or any load balancer with no stickiness required.
 
 ---
 
+## Multi-tenancy
+
+PeopleHub is a shared-database, shared-schema multi-tenant app. `Organization` is
+the tenant and `Membership` maps each user to one. Isolation is layered:
+
+1. **Request** — `TenantMiddleware` resolves the current organization from the
+   user's membership and publishes it on a thread-local (restored after the
+   request; superusers without a membership stay unscoped).
+2. **Query** — tenant-owned models inherit `TenantOwned`, whose manager filters
+   to the current organization automatically; `all_objects` is the unscoped
+   escape hatch and the declared `base_manager_name`.
+3. **Write** — a `pre_save` signal stamps the tenant onto new rows, inheriting
+   from the row's parent when no request tenant is set, so nothing is ever filed
+   under the wrong tenant.
+
+Globally-unique fields became unique per organization via composite constraints.
+Full design and the isolation test matrix are in [`MULTITENANCY.md`](MULTITENANCY.md).
+
 ## Product modules (expansion)
 
 The product layer is organised as additional, self-contained modules that reuse

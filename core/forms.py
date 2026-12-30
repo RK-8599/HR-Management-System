@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import (
+from .models import (  # noqa: F401
     Announcement,
     Attendance,
     AttendanceRegularization,
@@ -275,3 +275,41 @@ class ReviewForm(StyledModelForm):
         model = Review
         fields = ["overall_rating", "strengths", "improvements", "comments"]
         widgets = {f: forms.Textarea(attrs={"rows": 3}) for f in ["strengths", "improvements", "comments"]}
+
+
+# --- Workspace signup -----------------------------------------------------------
+
+class SignupForm(forms.Form):
+    company_name = forms.CharField(max_length=120, label="Company name")
+    slug = forms.SlugField(max_length=40, label="Workspace address",
+                           help_text="lowercase letters, digits and hyphens → <slug>.peoplehub.app")
+    full_name = forms.CharField(max_length=120, label="Your name")
+    email = forms.EmailField(label="Work email")
+    password1 = forms.CharField(widget=forms.PasswordInput, label="Password")
+    password2 = forms.CharField(widget=forms.PasswordInput, label="Confirm password")
+
+    def clean_slug(self):
+        from .models import Organization
+        slug = self.cleaned_data["slug"].lower()
+        if Organization.objects.filter(slug=slug).exists():
+            raise forms.ValidationError("That workspace address is taken.")
+        return slug
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if get_user_model().objects.filter(username=email).exists():
+            raise forms.ValidationError("An account with this email already exists.")
+        return email
+
+    def clean(self):
+        cleaned = super().clean()
+        p1, p2 = cleaned.get("password1"), cleaned.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "The passwords do not match.")
+        if p1:
+            from django.contrib.auth.password_validation import validate_password
+            try:
+                validate_password(p1)
+            except forms.ValidationError as e:
+                self.add_error("password1", e)
+        return cleaned

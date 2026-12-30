@@ -10,6 +10,7 @@ from .base import HRTestCase
 
 class PerfBase(HRTestCase):
     def setUp(self):
+        super().setUp()
         self.cycle = ReviewCycle.objects.create(
             name="H1", period_start=self.today.replace(month=1, day=1),
             period_end=self.today.replace(month=6, day=30))

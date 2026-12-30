@@ -7,7 +7,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Department, Employee, LeaveRequest, Payroll
+from .. import tenancy
+from ..models import Department, Employee, LeaveRequest, Membership, Organization, Payroll
 
 PASSWORD = "demo-test-strong-123"
 
@@ -26,6 +27,8 @@ class HRTestCase(TestCase):
         cls.today = timezone.localdate()
         cls.month = cls.today.replace(day=1)
         cls.monday = cls.today + timedelta(days=7 - cls.today.weekday())  # Always in the future.
+        cls.org = Organization.objects.create(name="Test Co", slug="testco")
+        tenancy.set_current_organization(cls.org)
         cls.dept = Department.objects.create(name="Engineering")
         cls.hr = cls.account("hr", "HR Admin")
         cls.boss = cls.person("E1", cls.account("boss"))
@@ -36,6 +39,9 @@ class HRTestCase(TestCase):
     def account(name, *roles, **extra):
         user = get_user_model().objects.create_user(name, f"{name}@example.com", PASSWORD, **extra)
         user.groups.set(Group.objects.filter(name__in=roles))
+        org = tenancy.get_current_organization()
+        if org is not None:
+            Membership.objects.get_or_create(user=user, defaults={"organization": org})
         return user
 
     @classmethod
@@ -44,6 +50,14 @@ class HRTestCase(TestCase):
                   "designation": "Developer", "department": cls.dept, "monthly_salary": Decimal(10000),
                   "joined_on": date(2020, 1, 1), "user": user, **extra}
         return Employee.objects.create(employee_id=code, **values)
+
+    def setUp(self):
+        # Keep the tenant active for direct ORM writes in a test; cleared again in
+        # tearDown so it never leaks into other test classes.
+        tenancy.set_current_organization(self.org)
+
+    def tearDown(self):
+        tenancy.clear_current_organization()
 
     def login(self, user):
         self.client.logout()

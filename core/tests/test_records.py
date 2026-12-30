@@ -16,6 +16,7 @@ from .base import HRTestCase
 
 class RecordTests(HRTestCase):
     def setUp(self):
+        super().setUp()
         self.login(self.hr)
 
     def employee_data(self, **extra):
@@ -128,6 +129,7 @@ class RecordTests(HRTestCase):
 
 class PayrollTests(HRTestCase):
     def setUp(self):
+        super().setUp()
         self.login(self.hr)
 
     def data(self, **extra):

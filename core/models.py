@@ -7,6 +7,9 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .models_org import Membership, Organization  # noqa: F401
+from .tenancy import TenantOwned, get_current_organization
+
 MAX_LEAVE_SPAN = 366
 
 
@@ -17,12 +20,13 @@ def exists_ignoring_case(instance, field):
         **{f"{field}__iexact": value}).exclude(pk=instance.pk).exists()
 
 
-class Department(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+class Department(TenantOwned):
+    name = models.CharField(max_length=100)
     description = models.CharField(max_length=250, blank=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["organization", "name"], name="unique_department_name")]
 
     def clean(self):
         if exists_ignoring_case(self, "name"):
@@ -32,15 +36,15 @@ class Department(models.Model):
         return self.name
 
 
-class Employee(models.Model):
+class Employee(TenantOwned):
     class Status(models.TextChoices):
         ACTIVE = "active", "Active"
         INACTIVE = "inactive", "Inactive"
 
-    employee_id = models.CharField(max_length=20, unique=True, verbose_name="Employee ID")
+    employee_id = models.CharField(max_length=20, verbose_name="Employee ID")
     first_name = models.CharField(max_length=80)
     last_name = models.CharField(max_length=80, blank=True)
-    email = models.EmailField(unique=True)
+    email = models.EmailField()
     phone = models.CharField(max_length=30, blank=True)
     department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="employees")
     designation = models.CharField(max_length=100)
@@ -52,9 +56,13 @@ class Employee(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                 null=True, blank=True, related_name="employee_profile")
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["employee_id"]
         permissions = [("view_salary", "Can view employee salary")]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "employee_id"], name="unique_employee_id"),
+            models.UniqueConstraint(fields=["organization", "email"], name="unique_employee_email"),
+        ]
 
     @property
     def full_name(self):
@@ -100,12 +108,13 @@ class Employee(models.Model):
         return f"{self.employee_id} • {self.full_name}"
 
 
-class Holiday(models.Model):
-    date = models.DateField(unique=True)
+class Holiday(TenantOwned):
+    date = models.DateField()
     name = models.CharField(max_length=100)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-date"]
+        constraints = [models.UniqueConstraint(fields=["organization", "date"], name="unique_holiday_date")]
 
     def __str__(self):
         return f"{self.name} ({self.date:%d %b %Y})"
@@ -119,7 +128,7 @@ def working_dates(start, end, holidays=None):
     return [day for day in span if day.weekday() not in settings.WEEKEND_DAYS and day not in holidays]
 
 
-class Attendance(models.Model):
+class Attendance(TenantOwned):
     class Status(models.TextChoices):
         PRESENT = "present", "Present"
         ABSENT = "absent", "Absent"
@@ -133,7 +142,7 @@ class Attendance(models.Model):
     check_out = models.TimeField(null=True, blank=True)
     remarks = models.CharField(max_length=200, blank=True)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-date", "employee__employee_id"]
         verbose_name_plural = "attendance"
         constraints = [models.UniqueConstraint(fields=["employee", "date"], name="unique_daily_attendance")]
@@ -159,7 +168,7 @@ class Attendance(models.Model):
         return f"{self.employee} – {self.date}"
 
 
-class LeaveRequest(models.Model):
+class LeaveRequest(TenantOwned):
     class Type(models.TextChoices):
         CASUAL = "casual", "Casual"
         SICK = "sick", "Sick"
@@ -186,7 +195,7 @@ class LeaveRequest(models.Model):
                                    null=True, blank=True, editable=False, related_name="+")
     decided_at = models.DateTimeField(null=True, blank=True, editable=False)
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-submitted_at"]
         permissions = [("decide_leaverequest", "Can approve or reject leave requests")]
         constraints = [models.CheckConstraint(condition=models.Q(end_date__gte=models.F("start_date")), name="valid_leave_dates")]
@@ -232,7 +241,7 @@ class LeaveRequest(models.Model):
         return f"{self.employee} – {self.start_date}"
 
 
-class Payroll(models.Model):
+class Payroll(TenantOwned):
     employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="payroll")
     month = models.DateField(help_text="Choose the first day of the salary month.")
     basic_salary = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
@@ -243,7 +252,7 @@ class Payroll(models.Model):
     paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
                                 null=True, blank=True, editable=False, related_name="+")
 
-    class Meta:
+    class Meta(TenantOwned.Meta):
         ordering = ["-month", "employee__employee_id"]
         verbose_name_plural = "payroll"
         constraints = [
@@ -308,6 +317,15 @@ class AppendOnlyQuerySet(models.QuerySet):
     update = delete = bulk_update = _refuse
 
 
+class TenantAuditManager(models.Manager.from_queryset(AppendOnlyQuerySet)):
+    """Append-only, and scoped to the current organization when one is set."""
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        org = get_current_organization()
+        return qs.filter(organization=org) if org is not None else qs
+
+
 class AuditLog(models.Model):
     """One security- or data-relevant event. Written by core.audit only."""
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -321,8 +339,13 @@ class AuditLog(models.Model):
     object_id = models.CharField(max_length=50, blank=True)
     object_name = models.CharField(max_length=200, blank=True)
     changes = models.JSONField(default=dict, blank=True)
+    # Nullable: some events (e.g. a failed login before the tenant is known) have no org.
+    organization = models.ForeignKey("core.Organization", on_delete=models.CASCADE,
+                                     null=True, blank=True, editable=False, related_name="+")
 
-    objects = AppendOnlyQuerySet.as_manager()
+    objects = TenantAuditManager()
+    # Unscoped append-only view for system/cross-tenant events (e.g. failed logins).
+    all_objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
         ordering = ["-pk"]

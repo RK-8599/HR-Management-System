@@ -2,10 +2,12 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from core import tenancy
 from core.models import (
     Announcement,
     Application,
@@ -19,6 +21,8 @@ from core.models import (
     Interview,
     JobPosting,
     LeaveRequest,
+    Membership,
+    Organization,
     PayComponent,
     Payroll,
     Review,
@@ -55,6 +59,9 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         today = timezone.localdate()
+        org, _ = Organization.objects.get_or_create(
+            slug="demo", defaults={"name": "PeopleHub Demo", "country": "IN", "currency": "INR"})
+        tenancy.set_current_organization(org)
         departments = {name: Department.objects.get_or_create(name=name, defaults={"description": text})[0]
                        for name, text in DEPARTMENTS}
         people = {}
@@ -187,5 +194,9 @@ class Command(BaseCommand):
                 mr.improvements = "Grow the mentoring habit into a repeatable onboarding playbook."
                 mr.comments = "A clear 'exceeds' this cycle. Ready for more scope next half."
                 mr.status = "submitted"; mr.submitted_at = timezone.now(); mr.save()
+
+        # Attach every existing account to the demo workspace so logins are scoped.
+        for user in get_user_model().objects.filter(is_active=True):
+            Membership.objects.get_or_create(user=user, defaults={"organization": org})
 
         self.stdout.write(self.style.SUCCESS("Fictional demo records are ready. Use your existing login account."))

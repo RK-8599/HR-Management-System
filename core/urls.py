@@ -1,8 +1,9 @@
 from django.urls import path, re_path
 
-from .views import ats, dashboard, mfa, perf, portal, records, workflow
+from .views import ats, dashboard, mfa, perf, portal, records, signup, workflow
 
 urlpatterns = [
+    path("signup/", signup.signup, name="signup"),
     path("", dashboard.dashboard, name="dashboard"),
     path("healthz/", dashboard.healthz, name="healthz"),
     path("readyz/", dashboard.readyz, name="readyz"),

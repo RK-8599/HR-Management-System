@@ -92,7 +92,7 @@ class SignInTests(HRTestCase):
         self.assertEqual(response.status_code, 429)
         self.assertEqual(self.sign_in().status_code, 429)
         self.assertEqual(self.sign_in(client=Client(REMOTE_ADDR="10.0.0.9")).status_code, 302)
-        self.assertTrue(AuditLog.objects.filter(action="login_failed", object_name="worker").exists())
+        self.assertTrue(AuditLog.all_objects.filter(action="login_failed", object_name="worker").exists())
 
     def test_forged_forwarding_header_does_not_evade_lockout(self):
         for n in range(6):
@@ -104,7 +104,7 @@ class SignInTests(HRTestCase):
         for n in range(6):
             response = self.sign_in("wrong", HTTP_X_FORWARDED_FOR=f"1.2.3.{n}, 9.9.9.9")
         self.assertEqual(response.status_code, 429)
-        self.assertEqual(AuditLog.objects.filter(action="login_failed").first().ip_address, "9.9.9.9")
+        self.assertEqual(AuditLog.all_objects.filter(action="login_failed").first().ip_address, "9.9.9.9")
 
     def test_admin_uses_the_same_sign_in_page(self):
         self.assertRedirects(self.client.get("/admin/login/?next=/admin/"), "/login/?next=/admin/")

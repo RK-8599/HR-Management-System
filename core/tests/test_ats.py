@@ -14,6 +14,7 @@ from .base import HRTestCase
 
 class AtsBase(HRTestCase):
     def setUp(self):
+        super().setUp()
         self.recruiter = self.account("recruiter", RECRUITER)
         self.job = JobPosting.objects.create(title="Backend Engineer", department=self.dept,
                                              hiring_manager=self.boss, status="open", openings=1)

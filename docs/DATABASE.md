@@ -20,6 +20,18 @@
    └─────────┘   └──────────┘  no FKs to data)└───────────────────┘
 ```
 
+## Tenancy
+
+Every tenant-owned table carries an `organization` foreign key (`AuditLog`'s is
+nullable for system events). `Organization` is the tenant; `Membership` maps a
+user to one. Globally-unique fields are unique **per organization** via composite
+`UniqueConstraint(["organization", …])`. See [`MULTITENANCY.md`](MULTITENANCY.md).
+
+| Table | Purpose | Notable constraints |
+|---|---|---|
+| `Organization` | A tenant (company workspace) | Unique `slug`; plan, country, currency, seats |
+| `Membership` | Which organization a user acts within | One per user (OneToOne) |
+
 ## Tables
 
 ### Department

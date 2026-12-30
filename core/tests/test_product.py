@@ -108,6 +108,7 @@ class AnnouncementTests(HRTestCase):
 
 class ChecklistTests(HRTestCase):
     def setUp(self):
+        super().setUp()
         self.tmpl = ChecklistTemplate.objects.create(name="Onboarding", stage="onboarding")
         for i, t in enumerate(["Contract", "Laptop", "Email"]):
             ChecklistTemplateItem.objects.create(template=self.tmpl, text=t, order=i)

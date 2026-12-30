@@ -167,3 +167,13 @@ def can_edit_goal(user, goal):
 
 def can_view_goal(user, goal):
     return (user.has_perm("core.view_goal") or can_edit_goal(user, goal))
+
+
+# --- Billing --------------------------------------------------------------------
+
+def can_manage_billing(user):
+    """Only the workspace owner (or a superuser) manages the plan and invoices."""
+    if getattr(user, "is_superuser", False):
+        return True
+    membership = getattr(user, "membership", None)
+    return bool(membership and membership.is_owner)

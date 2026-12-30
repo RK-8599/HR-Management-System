@@ -239,6 +239,16 @@ def save_record(request, section, form):
         services.sync_account(form.instance)
 
 
+
+def _seat_available(request):
+    """True if the request's organization can add another active employee."""
+    org = getattr(request, "organization", None)
+    if org is None:
+        return True
+    from ..services_billing import can_add_employee
+    return can_add_employee(org)
+
+
 def edit_record(request, section, pk=None):
     if pk is None:
         return _edit(request, section)
@@ -272,7 +282,10 @@ def _form(request, section, instance):
     form = conf["form"](request.POST or None, instance=instance, initial=initial)
     if request.method == "POST" and form.is_valid():
         employee = getattr(form.instance, "employee", None)
-        if employee is not None and is_self(request.user, employee):
+        if section == "employees" and instance is None and not _seat_available(request):
+            form.add_error(None, "You've reached your plan's employee limit. "
+                                 "Upgrade your plan to add more people.")
+        elif employee is not None and is_self(request.user, employee):
             # Use the portal for your own attendance and leave; pay needs a colleague.
             form.add_error("employee", "You cannot create or change your own HR records.")
         else:

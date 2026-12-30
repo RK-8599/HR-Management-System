@@ -3,6 +3,8 @@
 These are NOT tenant-owned: Organization is the tenant, and Membership is the
 bridge the request middleware uses to resolve which tenant a user belongs to.
 """
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
@@ -55,3 +57,52 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.user} @ {self.organization}"
+
+
+class Subscription(models.Model):
+    """One organization's plan and its lifecycle."""
+
+    class Status(models.TextChoices):
+        TRIALING = "trialing", "Trialing"
+        ACTIVE = "active", "Active"
+        PAST_DUE = "past_due", "Past due"
+        CANCELED = "canceled", "Canceled"
+
+    organization = models.OneToOneField(Organization, on_delete=models.CASCADE, related_name="subscription")
+    plan = models.CharField(max_length=12, choices=Organization.Plan.choices, default=Organization.Plan.FREE)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
+    seats = models.PositiveIntegerField(default=10)
+    period_start = models.DateField(null=True, blank=True)
+    period_end = models.DateField(null=True, blank=True)
+    cancel_at_period_end = models.BooleanField(default=False)
+    provider = models.CharField(max_length=20, default="manual")
+    provider_ref = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.organization} - {self.get_plan_display()}"
+
+
+class Invoice(models.Model):
+    class Status(models.TextChoices):
+        PAID = "paid", "Paid"
+        OPEN = "open", "Open"
+        VOID = "void", "Void"
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="invoices")
+    number = models.CharField(max_length=24, unique=True)
+    plan = models.CharField(max_length=12, choices=Organization.Plan.choices)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    currency = models.CharField(max_length=3, default="INR")
+    period_start = models.DateField(null=True, blank=True)
+    period_end = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=6, choices=Status.choices, default=Status.PAID)
+    issued_at = models.DateTimeField(auto_now_add=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-issued_at"]
+
+    def __str__(self):
+        return self.number

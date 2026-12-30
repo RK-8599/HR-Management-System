@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from .views import ats, dashboard, mfa, perf, portal, records, signup, workflow
+from .views import ats, billing, dashboard, mfa, perf, portal, records, signup, workflow
 
 urlpatterns = [
     path("signup/", signup.signup, name="signup"),
@@ -46,6 +46,13 @@ urlpatterns = [
     path("goals/", perf.goals, name="goals"),
     path("goals/new/", perf.goal_form, name="goal_create"),
     path("goals/<int:pk>/edit/", perf.goal_form, name="goal_edit"),
+
+    # --- Billing ---
+    path("billing/", billing.overview, name="billing"),
+    path("billing/plans/", billing.plans, name="billing_plans"),
+    path("billing/checkout/<str:plan_code>/", billing.checkout, name="billing_checkout"),
+    path("billing/cancel/", billing.cancel_plan, name="billing_cancel"),
+    path("billing/invoices/", billing.invoices, name="billing_invoices"),
 
     path("reports/", workflow.reports, name="reports"),
     path("directory/", workflow.directory, name="directory"),

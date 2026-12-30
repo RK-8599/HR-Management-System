@@ -7,7 +7,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-from .models_org import Membership, Organization  # noqa: F401
+from .models_org import Invoice, Membership, Organization, Subscription  # noqa: F401
 from .tenancy import TenantOwned, get_current_organization
 
 MAX_LEAVE_SPAN = 366

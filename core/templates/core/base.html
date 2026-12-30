@@ -37,6 +37,7 @@
       {% if perms.core.view_holiday %}<a href="{% url 'records' 'holidays' %}" class="{% if section == 'holidays' %}active{% endif %}">{% icon 'sun' %}<span>Holidays</span></a>{% endif %}
       {% if perms.core.view_announcement %}<a href="{% url 'records' 'announcements' %}" class="{% if section == 'announcements' %}active{% endif %}">{% icon 'megaphone' %}<span>Announcements</span></a>{% endif %}
       {% if perms.core.view_auditlog %}<a href="{% url 'records' 'audit' %}" class="{% if section == 'audit' %}active{% endif %}">{% icon 'list' %}<span>Audit log</span></a>{% endif %}
+      {% if nav_billing %}<a href="{% url 'billing' %}" class="{% if section == 'billing' %}active{% endif %}">{% icon 'wallet' %}<span>Billing</span></a>{% endif %}
       {% endif %}
       {% if nav_profile or nav_team %}
       <span class="nav-label">My work</span>

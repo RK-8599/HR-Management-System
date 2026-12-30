@@ -1,0 +1,1 @@
+{% extends "core/base.html" %}{% block content %}<div class="page-heading"><div><h1>Page not found</h1><p>The record or page is not available. If you are an employee, ask HR to link your account to an active employee profile.</p></div>{% if user.is_staff %}<a class="button" href="{% url 'dashboard' %}">Dashboard</a>{% endif %}</div>{% endblock %}

@@ -1,0 +1,51 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PeopleHub{% endblock %} | HR management</title>
+<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="app">
+  <aside class="sidebar">
+    <a href="{% url 'dashboard' %}" class="brand"><span class="brand-mark">P</span><span>people<span class="brand-accent">hub.</span><small>HR MANAGEMENT</small></span></a>
+    <nav aria-label="Main navigation">
+      {% if user.is_staff %}
+      <span class="nav-label">WORKSPACE</span>
+      <a href="{% url 'dashboard' %}" class="{% if section == 'dashboard' %}active{% endif %}"><span aria-hidden="true">▦</span> Dashboard</a>
+      <a href="{% url 'records' 'employees' %}" class="{% if section == 'employees' %}active{% endif %}"><span aria-hidden="true">♙</span> Employees</a>
+      <a href="{% url 'records' 'departments' %}" class="{% if section == 'departments' %}active{% endif %}"><span aria-hidden="true">▥</span> Departments</a>
+      <a href="{% url 'records' 'attendance' %}" class="{% if section == 'attendance' %}active{% endif %}"><span aria-hidden="true">◷</span> Attendance</a>
+      <a href="{% url 'records' 'leaves' %}" class="{% if section == 'leaves' %}active{% endif %}"><span aria-hidden="true">▤</span> Leave requests</a>
+      <a href="{% url 'records' 'payroll' %}" class="{% if section == 'payroll' %}active{% endif %}"><span aria-hidden="true">₹</span> Payroll</a>
+      <span class="nav-label extra">SETTINGS</span>
+      <a href="{% url 'admin:index' %}"><span aria-hidden="true">⚙</span> Django administration</a>
+      {% else %}
+      <span class="nav-label">EMPLOYEE PORTAL</span>
+      <a href="{% url 'portal' %}" class="active"><span aria-hidden="true">♙</span> My profile</a>
+      <a href="{% url 'apply_leave' %}"><span aria-hidden="true">＋</span> Request leave</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-bottom">
+      <span class="avatar">{{ user.username|first|upper }}</span>
+      <div class="account"><strong>{{ user.username }}</strong><small>{% if user.is_staff %}HR administrator{% else %}Employee{% endif %}</small></div>
+      <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="logout" title="Sign out" aria-label="Sign out">↪</button></form>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><span>PeopleHub / {% block breadcrumb %}Workspace{% endblock %}</span><span class="top-user"><span class="avatar tiny">{{ user.username|first|upper }}</span> {{ user.username }}</span></header>
+    <div class="main-content">
+      {% for message in messages %}<div role="status" class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+    <footer>PeopleHub &middot; HR Management System</footer>
+  </main>
+</div>
+{% else %}
+{% block guest %}{% endblock %}
+{% endif %}
+</body>
+</html>

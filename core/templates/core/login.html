@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block guest %}
+<div class="auth-layout">
+  <section class="auth-intro">
+    <a href="{% url 'login' %}" class="brand"><span class="brand-mark">P</span><span>people<span class="brand-accent">hub.</span><small>HR MANAGEMENT</small></span></a>
+    <div class="auth-art"><div class="auth-illustration"><div class="mini-card mini-head"><span class="person-avatar">A</span><div><strong>Employee directory</strong><small>People &amp; teams</small></div><span class="badge active">Active</span></div><div class="mini-card mini-bars"><span class="mini-icon">◷</span><strong>Attendance</strong><div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="mini-card mini-note"><span class="mini-icon">✓</span><div><strong>Leave management</strong><small>Review employee requests</small></div></div></div></div>
+    <div class="auth-copy"><h1>Manage people.<br>Build better teams.</h1><p>Employee records, attendance, leave and payroll in one secure local workspace.</p></div>
+  </section>
+  <main class="auth-form"><div class="login-card">
+    <div class="mobile-brand brand"><span class="brand-mark">P</span>peoplehub.</div>
+    <p class="eyebrow">WELCOME BACK</p><h1>Sign in to PeopleHub</h1><p class="muted">Enter your account details to continue.</p>
+    {% if form.errors %}<div role="alert" class="notice error">Incorrect username or password. Please try again.</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      <label for="{{ form.username.id_for_label }}">Username</label>{{ form.username }}
+      <label for="{{ form.password.id_for_label }}">Password</label>{{ form.password }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="button full">Sign in →</button>
+    </form>
+    <p class="login-note">HR administrators and linked employee accounts can sign in here.</p>
+  </div></main>
+</div>
+{% endblock %}

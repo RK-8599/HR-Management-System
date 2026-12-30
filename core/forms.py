@@ -12,11 +12,14 @@ from .models import (
     Department,
     Employee,
     EmployeeDocument,
+    Goal,
     Holiday,
     Interview,
     JobPosting,
     LeaveRequest,
     Payroll,
+    Review,
+    ReviewCycle,
     SalaryComponent,
 )
 
@@ -237,3 +240,38 @@ class HireForm(StyledModelForm):
 
 class NoteForm(forms.Form):
     text = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Add a note…"}))
+
+
+# --- Performance management -----------------------------------------------------
+
+class ReviewCycleForm(StyledModelForm):
+    class Meta:
+        model = ReviewCycle
+        fields = ["name", "period_start", "period_end", "self_review_due", "manager_review_due"]
+        widgets = {f: forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+                   for f in ["period_start", "period_end", "self_review_due", "manager_review_due"]}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for f in ["period_start", "period_end", "self_review_due", "manager_review_due"]:
+            self.fields[f].input_formats = ["%Y-%m-%d"]
+
+
+class GoalForm(StyledModelForm):
+    class Meta:
+        model = Goal
+        fields = ["title", "description", "metric", "weight", "progress", "status", "due_on", "cycle"]
+        widgets = {"due_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["due_on"].input_formats = ["%Y-%m-%d"]
+        self.fields["cycle"].queryset = ReviewCycle.objects.exclude(status=ReviewCycle.Status.CLOSED)
+        self.fields["cycle"].required = False
+
+
+class ReviewForm(StyledModelForm):
+    class Meta:
+        model = Review
+        fields = ["overall_rating", "strengths", "improvements", "comments"]
+        widgets = {f: forms.Textarea(attrs={"rows": 3}) for f in ["strengths", "improvements", "comments"]}

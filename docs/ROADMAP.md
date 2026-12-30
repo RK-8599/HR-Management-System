@@ -28,6 +28,16 @@ work end-to-end, rather than many shallow ones.
 - **Employee documents**: upload contracts, ID proofs and certificates with
   per-document visibility and access-controlled download.
 
+### Performance management
+- **Review cycles** (self-review and manager-review due dates) that, once
+  launched, open a self review for every active employee and a manager review
+  for everyone with a manager.
+- A **rating scale** (needs improvement → outstanding), structured strengths /
+  areas-to-improve / comments, a **submit → acknowledge** flow, and a
+  per-cycle completion and average-rating overview.
+- **Goals / OKRs** with weight, progress and status; employees manage their own,
+  managers see their reports'. Goals surface alongside the review.
+
 ### Recruiting (Applicant Tracking)
 - **Job postings** with department, hiring manager, employment type, openings and
   lifecycle status (draft → open → filled/closed).
@@ -58,13 +68,13 @@ Every item above ships with automated tests and runs on both SQLite and MySQL.
 These are genuine modules, each worth its own focused branch rather than a
 half-built inclusion here:
 
-1. **Performance reviews** — goal/OKR cycles, self and manager reviews, ratings.
-2. **Single sign-on (SSO)** — SAML / OIDC ("Sign in with Google/Microsoft") and
+1. **Single sign-on (SSO)** — SAML / OIDC ("Sign in with Google/Microsoft") and
    WebAuthn passkeys as a stronger second factor.
-3. **Multi-tenancy** — multiple companies in one deployment with isolated data.
+2. **Multi-tenancy** — multiple companies in one deployment with isolated data.
 
-> Applicant tracking (ATS) was on this list and has now shipped — see
-> **Recruiting** under "Delivered" above.
+> Applicant tracking (ATS) and performance management were on this list and have
+> now shipped — see **Recruiting** and **Performance management** under
+> "Delivered" above.
 
 ## Also under consideration
 

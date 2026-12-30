@@ -31,6 +31,8 @@ hardening expected of a production HR product.
 - **Recruiting (ATS)** — job postings, a drag-free candidate pipeline board,
   interview scheduling and scorecards, and a one-click **hire → employee** flow
   that also starts onboarding.
+- **Performance** — review cycles with self & manager reviews, a rating scale and
+  submit/acknowledge flow, plus goals/OKRs with progress tracking.
 - **Analytics** — a reports dashboard (headcount trend, attrition, leave
   utilisation, attendance mix, payroll cost) rendered as server-side SVG, so the
   strict Content-Security-Policy needs no third-party chart scripts.
@@ -50,13 +52,17 @@ hardening expected of a production HR product.
 |---|---|---|
 | ![Pipeline](docs/images/ats-pipeline.png) | ![Candidate](docs/images/ats-application.png) | ![Payslip](docs/images/payslip.png) |
 
-| Org chart | Onboarding | Directory |
+| Performance cycle | Review & goals | Org chart |
 |---|---|---|
-| ![Org chart](docs/images/org-chart.png) | ![Onboarding](docs/images/onboarding.png) | ![Directory](docs/images/directory.png) |
+| ![Performance](docs/images/perf-cycle.png) | ![Review](docs/images/perf-review.png) | ![Org chart](docs/images/org-chart.png) |
 
-| Sign in | Employee self-service | Dark mode |
+| Onboarding | Directory | Dark mode |
 |---|---|---|
-| ![Login](docs/images/login.png) | ![Portal](docs/images/employee-portal.png) | ![Dark](docs/images/dashboard-dark.png) |
+| ![Onboarding](docs/images/onboarding.png) | ![Directory](docs/images/directory.png) | ![Dark](docs/images/dashboard-dark.png) |
+
+| Sign in | Employee self-service | Leave |
+|---|---|---|
+| ![Login](docs/images/login.png) | ![Portal](docs/images/employee-portal.png) | ![Leave](docs/images/leaves.png) |
 
 See [`docs/FEATURES.md`](docs/FEATURES.md) for the full screen-by-screen tour,
 including the directory, announcements, notifications and mobile views.
@@ -137,7 +143,7 @@ django-axes (lockout) · django-otp (TOTP MFA) · Docker · GitHub Actions.
 
 ## Tech at a glance
 
-- **~4,200 lines** of application code, **90 automated tests**, **91% coverage**,
+- **~5,000 lines** of application code, **108 automated tests**, **89% coverage**,
   passing on both SQLite and MySQL.
 - CI runs `ruff`, `bandit`, `pip-audit`, Django deploy checks and the full test
   matrix on every push.

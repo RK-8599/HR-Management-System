@@ -120,3 +120,50 @@ def can_edit_application(user, application):
 def can_give_feedback(user, interview):
     return (can_manage_recruitment(user) or interview.interviewer_id == user.pk
             or is_hiring_manager(user, interview.application.job))
+
+
+# --- Performance management -----------------------------------------------------
+
+def can_manage_cycles(user):
+    return user.has_perm("core.manage_review_cycle")
+
+
+def _hr_can_view_reviews(user):
+    return user.has_perm("core.view_review") or user.has_perm("core.view_team_reviews")
+
+
+def can_view_review(user, review):
+    profile = profile_for(user)
+    return (can_manage_cycles(user) or _hr_can_view_reviews(user)
+            or (profile is not None and review.employee_id == profile.pk)
+            or (profile is not None and review.reviewer_id == profile.pk)
+            or is_manager_of(user, review.employee))
+
+
+def can_edit_review(user, review):
+    if not review.is_editable:
+        return False
+    profile = profile_for(user)
+    if profile is None:
+        return False
+    if review.kind == "self":
+        return review.employee_id == profile.pk
+    # manager review
+    return review.reviewer_id == profile.pk or is_manager_of(user, review.employee)
+
+
+def can_acknowledge_review(user, review):
+    profile = profile_for(user)
+    return (review.kind == "manager" and review.status == "submitted"
+            and profile is not None and review.employee_id == profile.pk)
+
+
+def can_edit_goal(user, goal):
+    profile = profile_for(user)
+    return (user.has_perm("core.change_goal")
+            or (profile is not None and goal.employee_id == profile.pk)
+            or is_manager_of(user, goal.employee))
+
+
+def can_view_goal(user, goal):
+    return (user.has_perm("core.view_goal") or can_edit_goal(user, goal))

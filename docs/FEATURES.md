@@ -98,6 +98,29 @@ earnings/deductions breakdown and a downloadable **PDF**:
 
 ---
 
+## Performance
+
+![Review cycle](images/perf-cycle.png)
+
+HR runs **review cycles**. Launching a cycle opens a **self review** for every
+active employee and a **manager review** for everyone who has a manager, and the
+cycle page tracks completion and the average rating as reviews come in.
+
+Each review uses a five-point **rating scale** (needs improvement → outstanding)
+with structured **strengths**, **areas to improve** and **comments**. A reviewer
+saves a draft, then submits; the employee is notified and can **acknowledge** a
+manager review once it's in. The employee's **goals** sit right beside the review
+for context.
+
+![Review and goals](images/perf-review.png)
+
+**Goals / OKRs** carry a weight, a progress percentage and a status that follows
+progress automatically. Employees manage their own goals; a manager also sees
+their reports' goals. Access is scoped throughout — you can only edit your own
+review (self) or your report's (manager), never someone else's.
+
+---
+
 ## Recruiting (Applicant Tracking)
 
 ![Recruiting pipeline](images/ats-pipeline.png)

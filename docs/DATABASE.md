@@ -128,6 +128,19 @@ Hiring a candidate is transactional: it creates the `Employee`, links it to the
 are met, and assigns the standard onboarding checklist — so an applicant becomes
 an employee without re-keying any data.
 
+### Performance tables
+
+| Table | Purpose | Notable constraints |
+|---|---|---|
+| `ReviewCycle` | A review period | `period_end` ≥ `period_start`; status draft→active→closed; `manage_review_cycle` permission |
+| `Goal` | An employee goal / OKR | `progress` ≤ 100 (DB check); weight 1–10; status follows progress |
+| `Review` | One self or manager review in a cycle | **Unique `(cycle, employee, kind)`**; `overall_rating` ≤ 5 (DB check); `view_team_reviews` permission for managers |
+
+Launching a cycle creates a `Review` per active employee (`kind=self`) and one
+per employee who has a manager (`kind=manager`); it is idempotent, so re-running
+only fills gaps. Submitting requires a rating and an active cycle; a manager
+review can then be **acknowledged** by the employee.
+
 Leave entitlement is no longer a flat annual number: it is computed from the
 configured base plus optional **monthly accrual** (pro-rated for mid-year
 joiners) and **carry-forward** (capped, and bounded at the join year to avoid

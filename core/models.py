@@ -363,6 +363,11 @@ from .models_hr import (  # noqa: E402  (placed last: these models reference the
     PayrollComponent,
     SalaryComponent,
 )
+from .models_perf import (  # noqa: E402
+    Goal,
+    Review,
+    ReviewCycle,
+)
 
 __all__ = [
     "Department", "Employee", "Holiday", "Attendance", "LeaveRequest", "Payroll", "AuditLog",
@@ -370,4 +375,5 @@ __all__ = [
     "ChecklistTemplateItem", "EmployeeChecklist", "EmployeeChecklistItem", "EmployeeDocument",
     "Notification", "PayComponent", "PayrollComponent", "SalaryComponent",
     "Application", "ApplicationNote", "Candidate", "Interview", "JobPosting",
+    "Goal", "Review", "ReviewCycle",
 ]

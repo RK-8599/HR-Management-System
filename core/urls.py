@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from .views import ats, dashboard, mfa, portal, records, workflow
+from .views import ats, dashboard, mfa, perf, portal, records, workflow
 
 urlpatterns = [
     path("", dashboard.dashboard, name="dashboard"),
@@ -31,6 +31,20 @@ urlpatterns = [
     path("applications/<int:pk>/interview/", ats.schedule_interview_view, name="schedule_interview"),
     path("applications/<int:pk>/hire/", ats.hire_view, name="hire_application"),
     path("interviews/<int:pk>/feedback/", ats.feedback_view, name="interview_feedback"),
+
+    # --- Performance management ---
+    path("performance/", perf.cycles, name="cycles"),
+    path("performance/new/", perf.cycle_form, name="cycle_create"),
+    path("performance/<int:pk>/", perf.cycle_detail, name="cycle_detail"),
+    path("performance/<int:pk>/launch/", perf.launch_cycle_view, name="launch_cycle"),
+    path("performance/<int:pk>/close/", perf.close_cycle_view, name="close_cycle"),
+    path("my-reviews/", perf.my_reviews, name="my_reviews"),
+    path("reviews/<int:pk>/", perf.review_detail, name="review_detail"),
+    path("reviews/<int:pk>/edit/", perf.review_edit, name="review_edit"),
+    path("reviews/<int:pk>/acknowledge/", perf.acknowledge_review_view, name="acknowledge_review"),
+    path("goals/", perf.goals, name="goals"),
+    path("goals/new/", perf.goal_form, name="goal_create"),
+    path("goals/<int:pk>/edit/", perf.goal_form, name="goal_edit"),
 
     path("reports/", workflow.reports, name="reports"),
     path("directory/", workflow.directory, name="directory"),

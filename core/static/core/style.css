@@ -328,3 +328,26 @@ progress.thin{height:8px;width:100%}
 .note small{color:var(--faint)}
 .iv-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .form-actions.flush{margin-top:10px;padding-top:0;border:0}
+
+/* ---- Performance ---- */
+.rating-pill{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:12px;padding:4px 11px;border-radius:20px}
+.r0{background:var(--surface-2);color:var(--muted)}
+.r1,.r2{background:var(--bad-bg);color:var(--bad)}
+.r3{background:var(--warn-bg,#fdf2e0);color:var(--warn)}
+.r4,.r5{background:var(--good-bg);color:var(--good)}
+.review-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.review-row:last-child{border-bottom:0}
+.review-row .who strong{display:block}
+.review-row .who small{color:var(--faint)}
+.goal-card{border:1px solid var(--border);border-radius:11px;padding:14px 16px;margin-bottom:10px;background:var(--surface)}
+.goal-card .goal-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.goal-card h3{font-size:14.5px}
+.goal-card small{color:var(--faint)}
+.goal-meter{height:8px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin-top:10px}
+.goal-meter span{display:block;height:100%;background:var(--brand);border-radius:6px}
+.review-section{margin-top:16px}
+.review-section h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:5px}
+.review-section .pre{background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:11px 13px}
+.rating-scale{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
+.rating-scale label{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-size:13px;cursor:pointer}
+.rating-scale input{accent-color:var(--brand)}

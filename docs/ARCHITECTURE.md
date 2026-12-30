@@ -173,6 +173,12 @@ the same service/policy/audit spine:
 - **`core/templatetags/ui.py`** — inline SVG icons and server-rendered SVG
   charts, so the strict CSP needs no icon font or chart script. Dynamic text in
   charts is HTML-escaped before `mark_safe`.
+- **`core/models_perf.py` / `core/services_perf.py` / `core/views/perf.py`** — the
+  performance module: review cycles, goals and self/manager reviews. Launching a
+  cycle is a transactional service that creates the per-employee reviews and
+  notifies people; submit/acknowledge are guarded transitions. Scoping lives in
+  `policies.py` (`can_edit_review`, `can_acknowledge_review`, reusing the existing
+  `is_manager_of`), so self/manager/HR each see exactly what they should.
 - **`core/models_ats.py` / `core/services_ats.py` / `core/views/ats.py`** — the
   recruiting module: job postings, candidates, applications (a stage pipeline),
   interviews and notes. Stage transitions and the hire flow are transactional

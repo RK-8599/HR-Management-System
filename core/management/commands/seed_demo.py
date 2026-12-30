@@ -1,5 +1,5 @@
 """Fictional sample records for a local demo. Safe to run again."""
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
@@ -15,11 +15,14 @@ from core.models import (
     ChecklistTemplateItem,
     Department,
     Employee,
+    Goal,
     Interview,
     JobPosting,
     LeaveRequest,
     PayComponent,
     Payroll,
+    Review,
+    ReviewCycle,
     SalaryComponent,
     working_dates,
 )
@@ -146,5 +149,43 @@ class Command(BaseCommand):
                     scheduled_for=timezone.now() - timedelta(days=2), completed=True,
                     recommendation="yes" if stage == "offer" else "strong_yes",
                     feedback="Solid fundamentals and clear communication.")
+
+        # --- Performance: an active review cycle with goals and some submitted reviews ---
+        cycle, _ = ReviewCycle.objects.get_or_create(name="H2 2026 Review", defaults={
+            "period_start": date(today.year, 7, 1), "period_end": date(today.year, 12, 31),
+            "status": "active", "launched_at": timezone.now()})
+        goal_specs = [
+            ("EMP002", "Ship the payroll redesign", "Release v2 of payroll to all users", 80, "in_progress"),
+            ("EMP002", "Mentor two junior engineers", "Weekly 1:1s and growth plans", 50, "in_progress"),
+            ("EMP003", "Reduce time-to-hire by 20%", "Measured across all open roles", 40, "in_progress"),
+        ]
+        for code, title, desc, pct, st in goal_specs:
+            emp = people.get(code)
+            if emp and not Goal.objects.filter(employee=emp, title=title).exists():
+                Goal.objects.create(employee=emp, cycle=cycle, title=title, description=desc,
+                                    progress=pct, status=st, weight=3)
+        # Create the review rows for active employees (self + manager), mirroring launch.
+        for emp in Employee.objects.filter(status=Employee.Status.ACTIVE):
+            self_r, _ = Review.objects.get_or_create(cycle=cycle, employee=emp, kind="self",
+                                                     defaults={"reviewer": emp})
+            if emp.manager_id:
+                Review.objects.get_or_create(cycle=cycle, employee=emp, kind="manager",
+                                             defaults={"reviewer": emp.manager})
+        # Fill in one completed pair so screens show real content.
+        sample = people.get("EMP002")
+        if sample:
+            sr = Review.objects.filter(cycle=cycle, employee=sample, kind="self").first()
+            if sr and sr.status == "pending":
+                sr.overall_rating = 4
+                sr.strengths = "Delivered the payroll redesign on schedule and unblocked the team several times."
+                sr.improvements = "Would like to delegate more and document design decisions earlier."
+                sr.status = "submitted"; sr.submitted_at = timezone.now(); sr.save()
+            mr = Review.objects.filter(cycle=cycle, employee=sample, kind="manager").first()
+            if mr and mr.status == "pending":
+                mr.overall_rating = 4
+                mr.strengths = "Strong ownership and technical judgement; a dependable senior presence."
+                mr.improvements = "Grow the mentoring habit into a repeatable onboarding playbook."
+                mr.comments = "A clear 'exceeds' this cycle. Ready for more scope next half."
+                mr.status = "submitted"; mr.submitted_at = timezone.now(); mr.save()
 
         self.stdout.write(self.style.SUCCESS("Fictional demo records are ready. Use your existing login account."))

@@ -9,6 +9,19 @@ captured in the default light theme unless noted.
 
 ---
 
+## Payroll filings
+
+![Payroll filings](images/payroll-filings.png)
+
+The filings hub turns finalized payslips into what an employer actually files:
+**monthly challans** — PF broken into the EPFO ECR account heads (A/c 1/10/2/21),
+ESI, professional tax by state and TDS (ITNS 281), with a one-page PDF summary —
+and annual **Form 16** Part B TDS certificates per employee, computed from the
+financial year's payslips and downloadable as a PDF. See
+[`PAYROLL_FILINGS.md`](PAYROLL_FILINGS.md).
+
+---
+
 ## India payroll compliance
 
 ![Statutory compliance register](images/payroll-compliance.png)

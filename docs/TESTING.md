@@ -27,7 +27,7 @@ coverage run --source=core,hrms manage.py test --settings=hrms.test_settings
 coverage report --omit='*/tests/*,*/migrations/*'
 ```
 
-Current: **161 tests, 91% line coverage**, green on SQLite and MySQL.
+Current: **175 tests, 91% line coverage**, green on SQLite and MySQL.
 
 ## What's covered
 
@@ -43,6 +43,7 @@ Current: **161 tests, 91% line coverage**, green on SQLite and MySQL.
 | `core/tests/test_billing.py` | Subscription lifecycle (subscribe/invoice, free-plan no-charge), seat usage & limits, owner-only billing access, checkout, cancel, and the seat-limit block on adding an employee |
 | `core/tests/test_payroll_india.py` | Hand-verified statutory maths: PF (EPF/EPS, ceiling), ESI (threshold & rupee rounding), professional tax (state slabs), income tax & TDS (new/old regime, rebate, cess) |
 | `core/tests/test_payroll_statutory.py` | Engine ↔ models integration: statutory frozen on payslips, net pay nets off deductions, profile-driven PT/regime, PF toggle, compliance register totals & access |
+| `core/tests/test_payroll_filings.py` | Challan account-head aggregation (PF A/c 1/10/2/21, ESI, TDS), org scoping, Form 16 annual aggregation & quarterly split, filings page + challan/Form 16 PDF downloads with permission checks |
 
 Each of the ten defects from the original prototype
 ([`BUGFIXES.md`](BUGFIXES.md)) has at least one regression test.

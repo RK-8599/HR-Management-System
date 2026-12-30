@@ -35,6 +35,11 @@ work end-to-end, rather than many shallow ones.
   every payslip (screen + PDF), and a monthly compliance register. See
   [`INDIA_PAYROLL.md`](INDIA_PAYROLL.md).
 
+### Payroll filings
+- Monthly statutory challans (EPFO ECR account heads, ESIC, professional tax, TDS
+  ITNS 281) and annual **Form 16** Part B TDS certificates as PDFs. See
+  [`PAYROLL_FILINGS.md`](PAYROLL_FILINGS.md).
+
 ### Billing & subscriptions
 - Free / Growth / Enterprise plans (INR) with a pluggable payment gateway
   (Razorpay-ready; a manual gateway makes the flow work with no keys).
@@ -93,11 +98,12 @@ half-built inclusion here:
    WebAuthn passkeys as a stronger second factor, ideally per-tenant.
 2. **Live payments** — wire the Razorpay gateway stub to real checkout and
    webhooks, plus dunning for failed renewals.
-3. **Payroll filings** — Form 16, EPFO/ESIC challans and e-TDS returns on top of
-   the statutory engine.
+3. **e-TDS returns & Part A** — 24Q quarterly returns and TRACES-sourced Form 16
+   Part A on top of the challans and Form 16 Part B already shipped.
 
-> Applicant tracking (ATS), performance management, multi-tenancy, billing and
-> India payroll compliance were on this list and have now shipped — see the matching sections under "Delivered" above.
+> Applicant tracking (ATS), performance management, multi-tenancy, billing,
+> India payroll compliance and payroll filings (Form 16 + challans) were on this
+> list and have now shipped — see the matching sections under "Delivered" above.
 
 ## Also under consideration
 

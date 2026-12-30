@@ -169,7 +169,10 @@ Statutory payroll (PF, ESI, professional tax, TDS) is a **pure function layer**
 directly against the statute. A thin service (`services_payroll.py`) reads the
 employee's `PayrollProfile`, calls the engine, and freezes the result onto the
 payslip as `PayrollStatutory`. This keeps the regulated maths isolated, auditable
-and swappable per financial year. See [`INDIA_PAYROLL.md`](INDIA_PAYROLL.md).
+and swappable per financial year. A second pure layer (`services_filings.py`)
+aggregates the frozen `PayrollStatutory` rows into monthly challans and annual
+Form 16 data; PDFs are rendered with reportlab. See
+[`INDIA_PAYROLL.md`](INDIA_PAYROLL.md) and [`PAYROLL_FILINGS.md`](PAYROLL_FILINGS.md).
 
 ## Multi-tenancy
 

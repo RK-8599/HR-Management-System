@@ -133,3 +133,35 @@ class MonthlyTDSTests(SimpleTestCase):
         full = pi.monthly_tds(125000, regime="new", months_remaining=12)
         half = pi.monthly_tds(125000, regime="new", months_remaining=6)
         self.assertEqual(half, (full * 2).quantize(Decimal("0.01")))
+
+
+class ChallanHeadTests(SimpleTestCase):
+    def test_epf_admin_minimum(self):
+        self.assertEqual(pi.epf_admin_charges(50000), D("500.00"))   # 0.5% = 250, min 500
+        self.assertEqual(pi.epf_admin_charges(200000), D("1000.00"))
+        self.assertEqual(pi.epf_admin_charges(0), D("0.00"))
+
+    def test_edli(self):
+        self.assertEqual(pi.edli_charges(100000), D("500.00"))
+        self.assertEqual(pi.edli_charges(90000), D("450.00"))
+
+
+class Form16Tests(SimpleTestCase):
+    def test_new_regime_only_standard_deduction(self):
+        r = pi.form16_tax(1500000, regime="new", pf_annual=100000, professional_tax=2400)
+        self.assertEqual(r["taxable_income"], D("1425000.00"))
+        self.assertEqual(r["chapter_80c"], D("0.00"))     # not allowed in new regime
+        self.assertEqual(r["total_tax"], D("97500.00"))
+
+    def test_old_regime_full_breakdown(self):
+        r = pi.form16_tax(1000000, regime="old", pf_annual=60000,
+                          professional_tax=2400, other_chapter_via=25000)
+        self.assertEqual(r["chapter_80c"], D("60000.00"))
+        self.assertEqual(r["taxable_income"], D("862600.00"))
+        self.assertEqual(r["total_tax"], D("88420.80"))
+
+    def test_old_regime_80c_capped(self):
+        r = pi.form16_tax(700000, regime="old", pf_annual=50000,
+                          professional_tax=2400, other_80c=100000)
+        self.assertEqual(r["chapter_80c"], D("150000.00"))  # capped at 1.5L
+        self.assertEqual(r["total_tax"], D("0.00"))         # rebate under 5L

@@ -49,6 +49,9 @@ urlpatterns = [
 
     # --- India payroll (statutory) ---
     path("payroll/compliance/", payroll.compliance_register, name="compliance_register"),
+    path("payroll/filings/", payroll.filings, name="filings"),
+    path("payroll/filings/challans.pdf", payroll.challan_pdf, name="challan_pdf"),
+    path("payroll/form16/<int:pk>/", payroll.form16_pdf, name="form16_pdf"),
     path("employees/<int:pk>/statutory/", payroll.statutory_profile_edit, name="statutory_profile"),
 
     # --- Billing ---

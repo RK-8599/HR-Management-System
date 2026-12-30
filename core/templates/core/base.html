@@ -30,6 +30,7 @@
       {% if perms.core.view_leaverequest %}<a href="{% url 'records' 'leaves' %}" class="{% if section == 'leaves' %}active{% endif %}">{% icon 'calendar' %}<span>Leave</span></a>{% endif %}
       {% if perms.core.view_payroll %}<a href="{% url 'records' 'payroll' %}" class="{% if section == 'payroll' %}active{% endif %}">{% icon 'wallet' %}<span>Payroll</span></a>{% endif %}
       {% if perms.core.view_payroll %}<a href="{% url 'compliance_register' %}" class="{% if section == 'compliance' %}active{% endif %}">{% icon 'shield' %}<span>Compliance</span></a>{% endif %}
+      {% if perms.core.view_payroll %}<a href="{% url 'filings' %}" class="{% if section == 'filings' %}active{% endif %}">{% icon 'file-text' %}<span>Filings</span></a>{% endif %}
       {% if perms.core.view_jobposting or perms.core.manage_recruitment %}<a href="{% url 'jobs' %}" class="{% if section == 'jobs' %}active{% endif %}">{% icon 'clipboard' %}<span>Recruiting</span></a>{% endif %}
       {% if perms.core.view_employeechecklist %}<a href="{% url 'checklists' %}" class="{% if section == 'checklists' %}active{% endif %}">{% icon 'check-square' %}<span>Onboarding</span></a>{% endif %}
       {% if perms.core.view_employee %}<a href="{% url 'reports' %}" class="{% if section == 'reports' %}active{% endif %}">{% icon 'chart' %}<span>Reports</span></a>{% endif %}

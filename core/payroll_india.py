@@ -182,6 +182,59 @@ def income_tax_annual(annual_gross, *, regime="new", chapter_via=Decimal("0")):
             "rebate": _money(rebate), "cess": _money(cess), "total_tax": _money(total)}
 
 
+# --- EPFO challan account heads -------------------------------------------------
+EPF_ADMIN_RATE = Decimal("0.005")   # A/c 2 (administration), min 500/establishment/month
+EPF_ADMIN_MIN = Decimal("500")
+EDLI_RATE = Decimal("0.005")        # A/c 21 (EDLI insurance), on wages capped at the ceiling
+
+
+def epf_admin_charges(pf_wages_total):
+    """EPF administration charges (A/c 2): 0.5% of total PF wages, min ₹500."""
+    pf_wages_total = Decimal(pf_wages_total)
+    if pf_wages_total <= 0:
+        return _money(0)
+    return _money(max((pf_wages_total * EPF_ADMIN_RATE), EPF_ADMIN_MIN))
+
+
+def edli_charges(pf_wages_total):
+    """EDLI contribution (A/c 21): 0.5% of PF wages (already ceiling-capped)."""
+    return _money(Decimal(pf_wages_total) * EDLI_RATE)
+
+
+# --- Form 16 (annual salary tax computation) ------------------------------------
+CHAPTER_80C_CAP = Decimal("150000")
+
+
+def form16_tax(gross_annual, *, regime="new", pf_annual=Decimal("0"),
+               professional_tax=Decimal("0"), other_80c=Decimal("0"),
+               other_chapter_via=Decimal("0")):
+    """Full annual salary-tax computation for a Form 16, with line items.
+
+    New regime: only the standard deduction is allowed. Old regime: standard
+    deduction, professional tax u/s 16(iii), and Chapter VI-A (80C — employee PF
+    plus other declared investments, capped ₹1.5L — and other heads like 80D).
+    """
+    cfg = TAX_REGIMES[regime]
+    gross_annual = Decimal(gross_annual)
+    std = cfg["standard_deduction"]
+    if regime == "old":
+        pt = Decimal(professional_tax)
+        c80 = min(Decimal(pf_annual) + Decimal(other_80c), CHAPTER_80C_CAP)
+        other = Decimal(other_chapter_via)
+    else:
+        pt = c80 = other = Decimal("0")
+    taxable = max(gross_annual - std - pt - c80 - other, Decimal("0"))
+    tax = _slab_tax(taxable, cfg["slabs"])
+    rebate = min(tax, cfg["rebate_cap"]) if taxable <= cfg["rebate_limit"] else Decimal("0")
+    tax_after = max(tax - rebate, Decimal("0"))
+    cess = tax_after * CESS_RATE
+    return {"gross": _money(gross_annual), "standard_deduction": _money(std),
+            "professional_tax": _money(pt), "chapter_80c": _money(c80),
+            "other_deductions": _money(other), "taxable_income": _money(taxable),
+            "tax_before_rebate": _money(tax), "rebate": _money(rebate),
+            "cess": _money(cess), "total_tax": _money(tax_after + cess)}
+
+
 def monthly_tds(monthly_gross, *, regime="new", chapter_via=Decimal("0"), months_remaining=12):
     """Estimated monthly TDS: project the month's gross across the year, compute
     the annual liability, and spread it over the remaining months. A pragmatic

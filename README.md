@@ -24,6 +24,9 @@ operational hardening expected of a production HR product.
 - **India payroll compliance** — a pure, unit-tested statutory engine for PF (EPF/EPS),
   ESI, professional tax and TDS (new & old regime, FY 2025-26), surfaced on payslips
   and a monthly compliance register ([`docs/INDIA_PAYROLL.md`](docs/INDIA_PAYROLL.md)).
+- **Payroll filings** — monthly statutory challans (EPFO ECR account heads, ESIC, PT,
+  TDS/ITNS 281) and annual **Form 16** TDS certificates as PDFs
+  ([`docs/PAYROLL_FILINGS.md`](docs/PAYROLL_FILINGS.md)).
 - **Premium, accessible UI** — a cohesive design system with self-hosted type
   (Inter + Space Grotesk), light/dark themes, server-rendered SVG charts and a
   strict Content-Security-Policy (no inline styles or scripts).
@@ -65,6 +68,10 @@ operational hardening expected of a production HR product.
 | Statutory compliance register | Payslip (India statutory) | Employee statutory setup |
 |---|---|---|
 | ![Compliance](docs/images/payroll-compliance.png) | ![Payslip](docs/images/payslip.png) | ![Statutory](docs/images/payroll-statutory.png) |
+
+| Payroll filings (challans + Form 16) | Form 16 certificate (PDF) |
+|---|---|
+| ![Filings](docs/images/payroll-filings.png) | ![Form 16](docs/images/form16.png) |
 
 | Workspace signup | Reports & analytics | Employee profile |
 |---|---|---|
@@ -148,6 +155,7 @@ docker compose up -d --build
 | [`docs/MULTITENANCY.md`](docs/MULTITENANCY.md) | How shared-DB multi-tenancy & isolation work |
 | [`docs/BILLING.md`](docs/BILLING.md) | Plans, the pluggable gateway, invoices & seat limits |
 | [`docs/INDIA_PAYROLL.md`](docs/INDIA_PAYROLL.md) | The PF/ESI/PT/TDS statutory engine & compliance register |
+| [`docs/PAYROLL_FILINGS.md`](docs/PAYROLL_FILINGS.md) | Monthly challans & annual Form 16 TDS certificates |
 | [`docs/API.md`](docs/API.md) | REST API: authentication, endpoints, scoping |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | What is built and what is planned next |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, layers, request flow, how it scales |
@@ -168,7 +176,7 @@ django-axes (lockout) · django-otp (TOTP MFA) · Docker · GitHub Actions.
 
 ## Tech at a glance
 
-- **~6,800 lines** of application code, **161 automated tests**, **91% coverage**,
+- **~7,300 lines** of application code, **175 automated tests**, **91% coverage**,
   passing on both SQLite and MySQL.
 - CI runs `ruff`, `bandit`, `pip-audit`, Django deploy checks and the full test
   matrix on every push.

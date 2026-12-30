@@ -8,8 +8,10 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from .. import services_filings
 from ..forms import PayrollProfileForm
 from ..models import Employee, PayrollStatutory
+from ..pdf import render_challan_summary, render_form16
 from ..services_payroll import statutory_profile
 
 
@@ -30,7 +32,8 @@ def compliance_register(request):
     if not request.user.has_perm("core.view_payroll"):
         raise PermissionDenied
     month = _month_from_request(request)
-    rows = (PayrollStatutory.objects.filter(payroll__month=month)
+    rows = (PayrollStatutory.objects.filter(
+                payroll__month=month, payroll__organization=request.organization)
             .select_related("payroll__employee").order_by("payroll__employee__employee_id"))
     totals = rows.aggregate(
         pf_ee=Sum("pf_employee"), pf_epf=Sum("pf_employer_epf"), pf_eps=Sum("pf_employer_eps"),
@@ -56,3 +59,51 @@ def statutory_profile_edit(request, pk):
         return redirect("employee_detail", pk=employee.pk)
     return render(request, "core/payroll/profile_form.html", {
         "section": "employees", "form": form, "employee": employee})
+
+
+def _fy_from_request(request):
+    raw = request.GET.get("fy")
+    if raw:
+        try:
+            return int(raw)
+        except (ValueError, TypeError):
+            pass
+    return services_filings.financial_year_start(timezone.localdate())
+
+
+@login_required
+def filings(request):
+    """Payroll filings hub: monthly statutory challans + Form 16 generation."""
+    if not request.user.has_perm("core.view_payroll"):
+        raise PermissionDenied
+    month = _month_from_request(request)
+    challans = services_filings.monthly_challans(request.organization, month)
+    this_fy = services_filings.financial_year_start(timezone.localdate())
+    employees = (Employee.objects.filter(status=Employee.Status.ACTIVE)
+                 .select_related("payroll_profile").order_by("employee_id"))
+    years = [this_fy, this_fy - 1]
+    return render(request, "core/payroll/filings.html", {
+        "section": "filings", "month": month, "challans": challans,
+        "employees": employees,
+        "financial_years": [(y, services_filings.fy_label(y)) for y in years],
+        "selected_fy": _fy_from_request(request)})
+
+
+@login_required
+def challan_pdf(request):
+    """Download the month's statutory challan summary as a PDF."""
+    if not request.user.has_perm("core.view_payroll"):
+        raise PermissionDenied
+    month = _month_from_request(request)
+    data = services_filings.monthly_challans(request.organization, month)
+    return render_challan_summary(request.organization, data)
+
+
+@login_required
+def form16_pdf(request, pk):
+    """Download an employee's Form 16 (Part B) for a financial year."""
+    if not request.user.has_perm("core.view_payroll"):
+        raise PermissionDenied
+    employee = get_object_or_404(Employee, pk=pk)
+    data = services_filings.form16_data(employee, _fy_from_request(request))
+    return render_form16(data)

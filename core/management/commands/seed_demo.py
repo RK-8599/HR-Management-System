@@ -84,13 +84,23 @@ class Command(BaseCommand):
             profile.pan = f"ABCDE{1000 + i}F"
             profile.uan = f"1000{i:08d}"
             profile.save()
-            payroll, made = Payroll.objects.get_or_create(
-                employee=person, month=today.replace(day=1), defaults={
-                    "basic_salary": person.monthly_salary, "allowances": Decimal(2000),
-                    "deductions": Decimal(500),
-                    "paid": i < 4, "paid_at": timezone.now() if i < 4 else None})
-            if made:
-                finalize_payroll(payroll)  # compute PF/ESI/PT/TDS for the demo payslip
+            # Seed the current month plus the previous three, so the statutory
+            # register, challans and Form 16 have a few months of history.
+            joined_month = person.joined_on.replace(day=1)
+            for back in range(4):
+                m = today.replace(day=1)
+                for _ in range(back):
+                    m = (m - timedelta(days=1)).replace(day=1)
+                if m < joined_month:
+                    continue
+                payroll, made = Payroll.objects.get_or_create(
+                    employee=person, month=m, defaults={
+                        "basic_salary": person.monthly_salary, "allowances": Decimal(2000),
+                        "deductions": Decimal(500),
+                        "paid": back > 0 or i < 4,
+                        "paid_at": timezone.now() if (back > 0 or i < 4) else None})
+                if made:
+                    finalize_payroll(payroll)  # compute PF/ESI/PT/TDS
         for code, status, leave_type, offset, reason in LEAVES:
             if people[code].leaves.exists():
                 continue

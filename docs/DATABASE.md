@@ -1,0 +1,98 @@
+# Data model
+
+## Entity–relationship
+
+```
+         ┌────────────┐        ┌───────────────┐
+         │ Department │1──────*│   Employee    │*──────┐ manager (self-FK)
+         └────────────┘        │               │◀──────┘
+                               │  user 0..1 ───┼───▶ auth.User (login)
+                               └───┬───┬───┬───┘
+                        attendance │   │   │ payroll
+                           ┌───────┘   │   └────────┐
+                           ▼           ▼            ▼
+                    ┌────────────┐ ┌──────────┐ ┌──────────┐
+                    │ Attendance │ │  Leave   │ │ Payroll  │
+                    └────────────┘ │ Request  │ └──────────┘
+                                   └──────────┘
+   ┌─────────┐   ┌──────────┐                 ┌───────────────────┐
+   │ Holiday │   │ AuditLog │ (append-only,   │ auth.Group = role │
+   └─────────┘   └──────────┘  no FKs to data)└───────────────────┘
+```
+
+## Tables
+
+### Department
+`name` (unique), `description`. Referenced by Employee with `PROTECT`, so a
+department in use can't be deleted.
+
+### Employee
+The core record. `employee_id` (unique), name, `email` (unique), phone,
+`department`, `designation`, `manager` (self-FK), `joined_on`, `left_on`,
+`monthly_salary`, `status` (active/inactive), and an optional one-to-one
+`user` login.
+
+- Self-referential `manager` enables the reporting line; a cycle is rejected.
+- Linked foreign keys from HR data use `PROTECT`, so an employee with history
+  can't be hard-deleted — they're deactivated instead (preserving records).
+- `view_salary` is a **custom permission**, separating pay visibility from the
+  rest of the employee record.
+
+### Attendance
+`employee`, `date`, `status`, `check_in`, `check_out`, `remarks`.
+**Constraint:** `UNIQUE(employee, date)` — one record per person per day.
+
+### LeaveRequest
+`employee`, `leave_type`, `start_date`, `end_date`, `reason`, `status`
+(pending/approved/rejected/cancelled), `submitted_at`, and who decided it and
+when. **Constraint:** `CHECK(end_date >= start_date)`. Custom permission
+`decide_leaverequest`.
+
+### Payroll
+`employee`, `month` (first of month), `basic_salary`, `allowances`,
+`deductions`, `paid`, `paid_at`, `paid_by`.
+**Constraints:** `UNIQUE(employee, month)` and
+`CHECK(deductions <= basic_salary + allowances + 0.005)` — net pay can't be
+negative. The half-paisa tolerance absorbs SQLite's float comparison without
+ever hiding a real excess (amounts have two decimals).
+
+### Holiday
+`date` (unique), `name`. Excluded from leave-day counting.
+
+### AuditLog
+`created_at`, `actor_id`/`actor_name` (denormalised — it outlives the account),
+`ip_address`, `request_id`, `action`, `object_type`, `object_id`,
+`object_name`, and a JSON `changes` map of field → `[before, after]`.
+- **No foreign keys to business data**, so history survives deletions.
+- **Append-only**: enforced in Python (`save`/`delete`/`update`/`bulk_update`
+  all raise) and only ever written by `core/audit.py`.
+
+### Roles
+Roles are `auth.Group` rows (HR Admin, HR Officer, Payroll Officer, Auditor),
+created and granted their permissions by a `post_migrate` hook
+(`core/roles.sync_roles`). It only sets permissions when a group has none, so an
+administrator's later customisation is never overwritten.
+
+## Integrity rules enforced at the database
+
+| Rule | Mechanism |
+|---|---|
+| One attendance row per employee/day | `UNIQUE(employee, date)` |
+| One payroll row per employee/month | `UNIQUE(employee, month)` |
+| Leave end ≥ start | `CHECK` |
+| Net pay ≥ 0 | `CHECK` |
+| Unique department/employee_id/email | `UNIQUE` (+ case-insensitive check in `clean()`) |
+| Department/employee with history can't vanish | FK `on_delete=PROTECT` |
+| utf8mb4 + STRICT_TRANS_TABLES | MySQL `OPTIONS` |
+
+## Migrations
+
+- `0001_initial` — original schema.
+- `0002_enterprise_hardening` — audit log, holidays, manager/left_on, check
+  in/out, decision/payment metadata, revised constraints.
+- `0003_existing_accounts` — **data migration**: existing staff become HR
+  Admins (so they lose nothing on upgrade); inactive employees' logins are
+  closed. Reversible-safe and covered by a test.
+
+Run `python manage.py migrate`. `makemigrations --check` runs in CI so the
+models and migrations can never drift.

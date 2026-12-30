@@ -1,0 +1,150 @@
+# Architecture & system design
+
+## 1. Overview
+
+PeopleHub is a server-rendered Django application. It favours a small, auditable
+codebase with the security and correctness guarantees enforced at the lowest
+possible layer (the database and model), rather than spread across views.
+
+```
+                         ┌──────────────────────────────────────────┐
+     Browser ── HTTPS ──▶│ nginx                                     │
+                         │  • TLS 1.2/1.3 termination                │
+                         │  • HTTP→HTTPS redirect                    │
+                         │  • per-IP rate limiting (login & general) │
+                         └───────────────────┬──────────────────────┘
+                                             │ HTTP (private network)
+                         ┌───────────────────▼──────────────────────┐
+                         │ gunicorn  (WSGI, multiple workers)        │
+                         │  ┌────────────────────────────────────┐  │
+                         │  │ Django middleware stack            │  │
+                         │  │  request-id · security headers ·   │  │
+                         │  │  sessions · CSRF · auth · OTP/MFA · │  │
+                         │  │  axes (lockout)                    │  │
+                         │  ├────────────────────────────────────┤  │
+                         │  │ Views  (thin: authz + forms)       │  │
+                         │  │ Services (business ops, atomic)    │  │
+                         │  │ Policies (object-level access)     │  │
+                         │  │ Models (validation + constraints)  │  │
+                         │  │ Audit (signals → append-only log)  │  │
+                         │  └────────────────────────────────────┘  │
+                         └───────────────────┬──────────────────────┘
+                                             │ TLS-capable driver
+                         ┌───────────────────▼──────────────────────┐
+                         │ MySQL 8  (utf8mb4, STRICT mode)           │
+                         └──────────────────────────────────────────┘
+      Static files are served by WhiteNoise from within gunicorn
+      (compressed, hashed, immutable) — no separate static host needed.
+```
+
+## 2. Layers and responsibilities
+
+The code is deliberately split so each concern has one home. When you ask "where
+is X enforced?", there is a single answer.
+
+| Layer | Module(s) | Responsibility |
+|---|---|---|
+| **Middleware** | `core/middleware.py` | Request ID, real client IP from trusted proxies, security headers/CSP, MFA gate |
+| **URLs** | `hrms/urls.py`, `core/urls.py` | Routing; single sign-in path |
+| **Views** | `core/views/` | Authentication required, role checks, form handling, rendering. Intentionally thin |
+| **Policies** | `core/policies.py` | Every *object-level* access decision (ownership, reporting line, separation of duties) |
+| **Roles** | `core/roles.py` | Role→permission mapping, as Django groups, created after migrate |
+| **Services** | `core/services.py` | Business operations (approve leave, run payroll, invite). Transactional, row-locked |
+| **Forms** | `core/forms.py` | Input shaping and widget/UX concerns |
+| **Models** | `core/models.py` | Data shape, `clean()` validation, and DB constraints — the last line of defence |
+| **Audit** | `core/audit.py` | Signal handlers that record every write and auth event |
+| **Settings** | `hrms/settings.py`, `hrms/env.py` | Environment-driven, fail-safe configuration |
+
+### Why validation lives in the model
+
+Business rules (no future attendance, paid payroll is immutable, net pay ≥ 0,
+unique employee/day) are enforced in `Model.clean()` **and** as database
+constraints. That means they hold no matter how a record is created — a view, the
+Django admin, a management command, a shell, or the demo seeder — and they hold
+even under concurrent requests, because the final guarantee is a `CHECK` or
+`UNIQUE` constraint in MySQL.
+
+### Why there is a service layer
+
+Operations that span multiple rows or must not interleave (approving leave while
+attendance is edited, two people paying the same payroll, submitting overlapping
+leave) are implemented in `core/services.py`. Each runs inside a transaction and
+takes a `SELECT ... FOR UPDATE` row lock on the records it decides on, so the
+check-then-write is atomic. Views call services; they don't reimplement rules.
+
+## 3. Request lifecycle
+
+1. nginx terminates TLS, applies rate limits, forwards over the private network
+   with a trustworthy `X-Forwarded-For`.
+2. `RequestContextMiddleware` assigns a request ID and resolves the real client
+   IP (only trusting as many proxy hops as `TRUSTED_PROXY_COUNT`).
+3. Django authenticates the session; `axes` has already vetted the login.
+4. `MFAMiddleware` holds un-verified privileged users at the TOTP step.
+5. The view checks the role permission and, via `policies`, the object-level
+   rule, then calls a service or renders.
+6. `ATOMIC_REQUESTS` wraps the whole request in one transaction; any exception
+   rolls it back, so a half-finished change can never persist.
+7. Model `save()`/`delete()` fire signals that `core/audit.py` turns into an
+   append-only `AuditLog` row and a structured log line.
+8. Response middleware attaches the CSP and security headers.
+
+## 4. Separation of duties (the core design idea)
+
+A single "is this an admin?" flag is the root of most of the original
+prototype's problems. PeopleHub instead answers three independent questions for
+every sensitive action:
+
+1. **Role** — does the account's group grant this permission? (`core/roles.py`)
+2. **Relationship** — is this the subject's own record, or their manager's?
+   (`core/policies.py`)
+3. **Conflict of interest** — would this let someone act on their own
+   leave/pay/profile? If so, deny — even for HR Admins. Only the system owner
+   (superuser) is exempt, and only for break-glass fixes, which are audited.
+
+## 5. Configuration & environments
+
+`hrms/settings.py` reads everything from environment variables through small
+typed helpers (`hrms/env.py`). The design is **fail-safe**:
+
+- The app is in **production** mode unless `DJANGO_ENV=development`. WSGI/ASGI
+  never set that default, so a real deployment can't accidentally run with DEBUG.
+- In production, missing `SECRET_KEY` / `ALLOWED_HOSTS` is a startup error, not a
+  silent insecure default; `DEBUG` cannot be turned on.
+- Secrets never live in the repo. `.env` is gitignored; `.env.example` documents
+  the keys.
+
+## 6. Observability
+
+- **Structured JSON logs** on stdout in production (plain text in dev), each line
+  carrying the request ID, so app logs and audit entries correlate.
+- **Health endpoints**: `/healthz/` (process up) and `/readyz/` (database
+  reachable) for load balancers and orchestrators.
+- The **audit log** is both a security control and an operational history.
+
+## 7. How this scales
+
+The app is **stateless** between requests — sessions live in the database, so
+you can run many gunicorn workers and many application containers behind nginx
+or any load balancer with no stickiness required.
+
+- **Vertical:** increase gunicorn workers/threads (`--workers`, `--threads`).
+- **Horizontal:** run N identical web containers; point them at one MySQL
+  (with read replicas if needed) and a shared session store.
+- **Database:** connection pooling via `CONN_MAX_AGE`; queries use
+  `select_related` to avoid N+1; lists are paginated and indexed.
+- **Static:** WhiteNoise serves hashed, immutable, compressed assets; put a CDN
+  in front if traffic warrants.
+- **Next steps for very large scale** (documented, not yet implemented): move
+  sessions/cache to Redis, move email/notifications to a task queue (Celery),
+  and add a read replica for reporting/exports.
+
+## 8. Technology choices and trade-offs
+
+| Choice | Why | Trade-off |
+|---|---|---|
+| Server-rendered Django | Small surface, batteries-included security, fast to audit | Less rich client interactivity than an SPA |
+| MySQL | Required by the brief; mature, strong constraints | — |
+| Model + DB-level rules | Correct under concurrency and any entry point | Some logic duplicated in `clean()` and constraints (intentional) |
+| Groups/permissions for roles | Standard, admin-editable, no custom tables | Coarser than full ABAC |
+| WhiteNoise | No extra static infra | Not a CDN (add one if needed) |
+| Monolith | Right size for this domain | Would split services only at much larger scale |

@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}{% load static %}
+{% block title %}Payslip{% endblock %}
+{% block breadcrumb %}Payslip{% endblock %}
+{% block scripts %}<script src="{% static 'core/print.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Payslip</h1><p>{{ payroll.month|date:"F Y" }}</p></div><button class="button no-print" type="button" id="print">Print or save as PDF</button></div>
+<section class="card panel payslip"><div class="panel-head"><div><h2>{{ employee.full_name }}</h2><p>{{ employee.employee_id }} · {{ employee.designation }} · {{ employee.department }}</p></div><span class="badge {% if payroll.paid %}paid{% else %}pending{% endif %}">{% if payroll.paid %}Paid {{ payroll.paid_at|date:"d M Y" }}{% else %}Unpaid{% endif %}</span></div>
+<table><thead><tr><th>Item</th><th class="amount">Amount</th></tr></thead><tbody>
+<tr><td>Basic salary</td><td class="amount">₹{{ payroll.basic_salary|floatformat:"2g" }}</td></tr>
+<tr><td>Allowances</td><td class="amount">₹{{ payroll.allowances|floatformat:"2g" }}</td></tr>
+<tr><td><strong>Total earnings</strong></td><td class="amount"><strong>₹{{ earnings|floatformat:"2g" }}</strong></td></tr>
+<tr><td>Deductions</td><td class="amount">₹{{ payroll.deductions|floatformat:"2g" }}</td></tr>
+<tr><td><strong>Net salary</strong></td><td class="amount"><strong>₹{{ payroll.net_salary|floatformat:"2g" }}</strong></td></tr></tbody></table>
+<p class="muted">Statutory tax is not calculated by this system.</p></section>
+{% endblock %}

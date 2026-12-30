@@ -1,0 +1,1 @@
+<section class="card panel balances"><h2>Leave balance {% now "Y" %}</h2><div class="balance-grid">{% for b in balances %}<div><small>{{ b.type }}</small><strong>{{ b.available }}</strong><small>of {{ b.entitled }} days left</small></div>{% endfor %}</div></section>

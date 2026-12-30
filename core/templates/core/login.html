@@ -17,7 +17,8 @@
       <input type="hidden" name="next" value="{{ next }}">
       <button type="submit" class="button full">Sign in →</button>
     </form>
-    <p class="login-note">HR administrators and linked employee accounts can sign in here.</p>
+    <p><a class="text-link" href="{% url 'password_reset' %}">Forgot password?</a></p>
+    <p class="login-note">Employees: use the invitation from HR to choose your password first.</p>
   </div></main>
 </div>
 {% endblock %}

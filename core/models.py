@@ -1,8 +1,20 @@
+from datetime import timedelta
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
+
+MAX_LEAVE_SPAN = 366
+
+
+def exists_ignoring_case(instance, field):
+    """Uniqueness that behaves the same on SQLite and MySQL."""
+    value = getattr(instance, field)
+    return bool(value) and type(instance).objects.filter(
+        **{f"{field}__iexact": value}).exclude(pk=instance.pk).exists()
 
 
 class Department(models.Model):
@@ -11,6 +23,10 @@ class Department(models.Model):
 
     class Meta:
         ordering = ["name"]
+
+    def clean(self):
+        if exists_ignoring_case(self, "name"):
+            raise ValidationError({"name": "A department with this name already exists."})
 
     def __str__(self):
         return self.name
@@ -28,7 +44,9 @@ class Employee(models.Model):
     phone = models.CharField(max_length=30, blank=True)
     department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="employees")
     designation = models.CharField(max_length=100)
+    manager = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="reports")
     joined_on = models.DateField(default=timezone.localdate)
+    left_on = models.DateField(null=True, blank=True, verbose_name="Last working day")
     monthly_salary = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
@@ -36,13 +54,69 @@ class Employee(models.Model):
 
     class Meta:
         ordering = ["employee_id"]
+        permissions = [("view_salary", "Can view employee salary")]
 
     @property
     def full_name(self):
         return (self.first_name + " " + self.last_name).strip()
 
+    def clean(self):
+        errors = {}
+        if exists_ignoring_case(self, "employee_id"):
+            errors["employee_id"] = "An employee with this ID already exists."
+        if exists_ignoring_case(self, "email"):
+            errors["email"] = "An employee with this email already exists."
+        if self.left_on and self.joined_on and self.left_on < self.joined_on:
+            errors["left_on"] = "Last working day cannot be before the joining date."
+        if self.status == self.Status.INACTIVE and not self.left_on:
+            errors["left_on"] = "Enter the last working day for an inactive employee."
+        if self._reports_to_self():
+            errors["manager"] = "This would make the employee report to themselves."
+        if errors:
+            raise ValidationError(errors)
+
+    def _reports_to_self(self):
+        if not self.pk:
+            return False
+        seen, manager = set(), self.manager
+        while manager and manager.pk not in seen:
+            if manager.pk == self.pk:
+                return True
+            seen.add(manager.pk)
+            manager = manager.manager
+        return False
+
+    def employment_error(self, start, end=None):
+        """Why a record for these dates is not valid for this person, or None."""
+        if start < self.joined_on:
+            return f"This is before the employee joined ({self.joined_on:%d %b %Y})."
+        if self.left_on and (end or start) > self.left_on:
+            return f"This is after the employee's last working day ({self.left_on:%d %b %Y})."
+        if self.status == self.Status.INACTIVE and not self.left_on:
+            return "This employee is inactive."
+        return None
+
     def __str__(self):
         return f"{self.employee_id} • {self.full_name}"
+
+
+class Holiday(models.Model):
+    date = models.DateField(unique=True)
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        ordering = ["-date"]
+
+    def __str__(self):
+        return f"{self.name} ({self.date:%d %b %Y})"
+
+
+def working_dates(start, end, holidays=None):
+    """Dates from start to end that are neither weekends nor holidays."""
+    if holidays is None:
+        holidays = set(Holiday.objects.filter(date__range=(start, end)).values_list("date", flat=True))
+    span = (start + timedelta(days=n) for n in range((end - start).days + 1))
+    return [day for day in span if day.weekday() not in settings.WEEKEND_DAYS and day not in holidays]
 
 
 class Attendance(models.Model):
@@ -52,18 +126,34 @@ class Attendance(models.Model):
         HALF_DAY = "half_day", "Half day"
         LEAVE = "leave", "On leave"
 
-    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="attendance")
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="attendance")
     date = models.DateField(default=timezone.localdate)
     status = models.CharField(max_length=10, choices=Status.choices)
+    check_in = models.TimeField(null=True, blank=True)
+    check_out = models.TimeField(null=True, blank=True)
     remarks = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ["-date", "employee__employee_id"]
+        verbose_name_plural = "attendance"
         constraints = [models.UniqueConstraint(fields=["employee", "date"], name="unique_daily_attendance")]
 
     def clean(self):
-        if self.date and self.date > timezone.localdate():
+        if self.check_out and (not self.check_in or self.check_out < self.check_in):
+            raise ValidationError({"check_out": "Check-out must be after check-in."})
+        if not self.date:
+            return
+        if self.date > timezone.localdate():
             raise ValidationError({"date": "Attendance cannot be recorded for a future date."})
+        if not self.employee_id:
+            return
+        problem = self.employee.employment_error(self.date)
+        if problem:
+            raise ValidationError({"date": problem})
+        if self.status and self.status != self.Status.LEAVE and self.employee.leaves.filter(
+                status=LeaveRequest.Status.APPROVED, start_date__lte=self.date, end_date__gte=self.date).exists():
+            raise ValidationError({"status": "This employee is on approved leave on this date. "
+                                             "Cancel the leave first if they worked."})
 
     def __str__(self):
         return f"{self.employee} – {self.date}"
@@ -80,51 +170,82 @@ class LeaveRequest(models.Model):
         PENDING = "pending", "Pending"
         APPROVED = "approved", "Approved"
         REJECTED = "rejected", "Rejected"
+        CANCELLED = "cancelled", "Cancelled"
 
-    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="leaves")
+    OPEN = (Status.PENDING, Status.APPROVED)
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="leaves")
     leave_type = models.CharField(max_length=10, choices=Type.choices)
     start_date = models.DateField()
     end_date = models.DateField()
     reason = models.TextField(max_length=500)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     submitted_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, editable=False, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["-submitted_at"]
+        permissions = [("decide_leaverequest", "Can approve or reject leave requests")]
         constraints = [models.CheckConstraint(condition=models.Q(end_date__gte=models.F("start_date")), name="valid_leave_dates")]
 
-    @property
-    def days(self):
-        return (self.end_date - self.start_date).days + 1
+    def working_days(self, holidays=None):
+        return len(working_dates(self.start_date, self.end_date, holidays))
 
     def clean(self):
-        if self.start_date and self.end_date and self.end_date < self.start_date:
+        if not (self.start_date and self.end_date):
+            return
+        if self.end_date < self.start_date:
             raise ValidationError({"end_date": "End date must be on or after start date."})
-        if self.employee_id and self.start_date and self.end_date and self.status != self.Status.REJECTED:
-            overlap = LeaveRequest.objects.filter(employee_id=self.employee_id,
-                start_date__lte=self.end_date, end_date__gte=self.start_date).exclude(status=self.Status.REJECTED)
-            if self.pk:
-                overlap = overlap.exclude(pk=self.pk)
-            if overlap.exists():
-                raise ValidationError("This employee already has a pending or approved leave request for these dates.")
+        if (self.end_date - self.start_date).days >= MAX_LEAVE_SPAN:
+            raise ValidationError({"end_date": "A single request cannot be longer than one year."})
+        if not self.employee_id or self.leave_type not in self.Type.values or self.status not in self.OPEN:
+            return
+        problem = self.employee.employment_error(self.start_date, self.end_date)
+        if problem:
+            raise ValidationError({"start_date": problem})
+        if self.employee.leaves.filter(start_date__lte=self.end_date, end_date__gte=self.start_date,
+                                       status__in=self.OPEN).exclude(pk=self.pk).exists():
+            raise ValidationError("There is already a pending or approved leave request for these dates.")
+        self._check_balance()
+
+    def _check_balance(self):
+        from .services import leave_balance
+        days = working_dates(self.start_date, self.end_date)
+        if not days:
+            raise ValidationError("These dates are all weekends or holidays, so no leave is needed.")
+        for year in sorted({day.year for day in days}):
+            wanted = sum(day.year == year for day in days)
+            available = leave_balance(self.employee, self.leave_type, year, exclude=self.pk)["available"]
+            if available is not None and wanted > available:
+                raise ValidationError(f"Not enough {self.get_leave_type_display().lower()} leave for {year}: "
+                                      f"{wanted} day(s) requested, {max(available, 0)} available.")
 
     def __str__(self):
         return f"{self.employee} – {self.start_date}"
 
 
 class Payroll(models.Model):
-    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="payroll")
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="payroll")
     month = models.DateField(help_text="Choose the first day of the salary month.")
     basic_salary = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     allowances = models.DecimalField(max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     deductions = models.DecimalField(max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
-    paid = models.BooleanField(default=False)
+    paid = models.BooleanField(default=False, editable=False)
+    paid_at = models.DateTimeField(null=True, blank=True, editable=False)
+    paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                null=True, blank=True, editable=False, related_name="+")
 
     class Meta:
         ordering = ["-month", "employee__employee_id"]
+        verbose_name_plural = "payroll"
         constraints = [
             models.UniqueConstraint(fields=["employee", "month"], name="unique_monthly_payroll"),
-            models.CheckConstraint(condition=models.Q(deductions__lte=models.F("basic_salary") + models.F("allowances")), name="valid_net_pay"),
+            # SQLite compares decimals as floats. The half-paisa tolerance absorbs
+            # that rounding; amounts have two decimals, so it can never hide a real excess.
+            models.CheckConstraint(name="valid_net_pay", condition=models.Q(
+                deductions__lte=models.F("basic_salary") + models.F("allowances") + Decimal("0.005"))),
         ]
 
     @property
@@ -134,9 +255,64 @@ class Payroll(models.Model):
     def clean(self):
         if self.month and self.month.day != 1:
             raise ValidationError({"month": "Choose the first day of the month."})
+        if self.month and self.month > timezone.localdate():
+            raise ValidationError({"month": "Payroll cannot be recorded for a future month."})
+        if self.month and self.employee_id:
+            joined_month = self.employee.joined_on.replace(day=1)
+            problem = self.employee.employment_error(max(self.month, self.employee.joined_on)
+                                                     if self.month == joined_month else self.month)
+            if problem:
+                raise ValidationError({"month": problem})
         if all(v is not None for v in (self.basic_salary, self.allowances, self.deductions)):
             if self.net_salary < 0:
                 raise ValidationError({"deductions": "Deductions cannot exceed total earnings."})
 
+    def save(self, *args, **kwargs):
+        if self.pk and Payroll.objects.filter(pk=self.pk, paid=True).exists():
+            raise ValidationError("Paid payroll is locked. Correct it with an adjustment in the next month.")
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.employee} – {self.month:%B %Y}"
+
+
+class AppendOnlyQuerySet(models.QuerySet):
+    def _refuse(self, *args, **kwargs):
+        raise PermissionError("The audit log is append-only.")
+
+    update = delete = bulk_update = _refuse
+
+
+class AuditLog(models.Model):
+    """One security- or data-relevant event. Written by core.audit only."""
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    # Plain values rather than a foreign key: history outlives the account.
+    actor_id = models.BigIntegerField(null=True, blank=True)
+    actor_name = models.CharField(max_length=150, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    request_id = models.CharField(max_length=32, blank=True)
+    action = models.CharField(max_length=30, db_index=True)
+    object_type = models.CharField(max_length=50, blank=True)
+    object_id = models.CharField(max_length=50, blank=True)
+    object_name = models.CharField(max_length=200, blank=True)
+    changes = models.JSONField(default=dict, blank=True)
+
+    objects = AppendOnlyQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-pk"]
+        default_permissions = ("view",)
+        verbose_name = "audit log entry"
+        verbose_name_plural = "audit log"
+        indexes = [models.Index(fields=["object_type", "object_id"], name="audit_object")]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise PermissionError("The audit log is append-only.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("The audit log is append-only.")
+
+    def __str__(self):
+        return f"{self.action} {self.object_name}".strip()

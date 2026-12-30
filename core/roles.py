@@ -16,14 +16,25 @@ PAYROLL_OFFICER = "Payroll Officer"
 AUDITOR = "Auditor"
 
 ROLES = {
-    HR_ADMIN: _crud("employee", "department", "attendance", "leaverequest", "payroll", "holiday")
-    + ["view_salary", "decide_leaverequest", "view_auditlog"],
+    HR_ADMIN: _crud("employee", "department", "attendance", "leaverequest", "payroll", "holiday",
+                    "employeedocument", "announcement", "paycomponent", "salarycomponent",
+                    "checklisttemplate", "employeechecklist", "attendanceregularization")
+    + ["view_salary", "decide_leaverequest", "view_auditlog", "decide_regularization"],
     # Day-to-day people operations. Deliberately cannot see any pay data.
-    HR_OFFICER: ["view_employee", "view_department", "view_holiday", "decide_leaverequest"]
+    HR_OFFICER: ["view_employee", "view_department", "view_holiday", "decide_leaverequest",
+                 "decide_regularization", "view_employeedocument", "add_employeedocument",
+                 "view_announcement", "add_announcement", "change_announcement",
+                 "view_employeechecklist", "change_employeechecklist", "add_employeechecklist",
+                 "view_attendanceregularization"]
     + _crud("attendance", "leaverequest"),
-    PAYROLL_OFFICER: ["view_employee", "view_department", "view_salary", "view_holiday"] + _crud("payroll"),
+    PAYROLL_OFFICER: ["view_employee", "view_department", "view_salary", "view_holiday",
+                      "view_paycomponent", "view_salarycomponent", "change_salarycomponent",
+                      "add_salarycomponent", "delete_salarycomponent"] + _crud("payroll")
+    + ["view_paycomponent", "add_paycomponent", "change_paycomponent"],
     AUDITOR: ["view_employee", "view_department", "view_attendance", "view_leaverequest", "view_payroll",
-              "view_salary", "view_holiday", "view_auditlog"],
+              "view_salary", "view_holiday", "view_auditlog", "view_employeedocument",
+              "view_announcement", "view_employeechecklist", "view_attendanceregularization",
+              "view_paycomponent", "view_salarycomponent"],
 }
 
 

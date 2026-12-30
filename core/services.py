@@ -22,16 +22,60 @@ from .policies import can_decide_leave, can_process_payroll, is_self
 
 # --- Leave ------------------------------------------------------------------------
 
+def _accrued_entitlement(employee, leave_type, year):
+    """Base annual entitlement for a type, optionally accrued month-by-month and
+    pro-rated for someone who joined part-way through the year."""
+    base = settings.LEAVE_ENTITLEMENTS.get(leave_type)
+    if base is None:
+        return None
+    base = Decimal(base)
+    today = timezone.localdate()
+    start_month = employee.joined_on.month if employee.joined_on.year == year else 1
+    if year > today.year:
+        months = 0
+    elif year < today.year:
+        months = 12 - start_month + 1
+    elif settings.LEAVE_MONTHLY_ACCRUAL:
+        months = today.month - start_month + 1
+    else:
+        months = 12 - start_month + 1
+    months = max(0, min(12, months))
+    if settings.LEAVE_MONTHLY_ACCRUAL or employee.joined_on.year == year:
+        accrued = (base * months / 12).quantize(Decimal("0.5"))
+    else:
+        accrued = base
+    return accrued
+
+
+def _carried_forward(employee, leave_type, year):
+    cap = settings.LEAVE_CARRY_FORWARD.get(leave_type, 0)
+    # Stop at the join year: there is no balance to carry from before someone joined.
+    if not cap or year - 1 < employee.joined_on.year:
+        return Decimal(0)
+    prev = leave_balance(employee, leave_type, year - 1)
+    if prev["available"] is None:
+        return Decimal(0)
+    return max(Decimal(0), min(Decimal(cap), Decimal(prev["available"])))
+
+
 def leave_balance(employee, leave_type, year, exclude=None):
-    """Entitlement, days used (approved or pending) and days available in a year."""
-    entitled = settings.LEAVE_ENTITLEMENTS.get(leave_type)
+    """Entitlement, days used (approved or pending) and days available in a year.
+    Entitlement includes accrual and carry-forward where configured."""
+    entitled = _accrued_entitlement(employee, leave_type, year)
     first, last = date(year, 1, 1), date(year, 12, 31)
     holidays = set(Holiday.objects.filter(date__range=(first, last)).values_list("date", flat=True))
     requests = employee.leaves.filter(leave_type=leave_type, status__in=LeaveRequest.OPEN,
                                       start_date__lte=last, end_date__gte=first).exclude(pk=exclude)
-    used = sum(len(working_dates(max(r.start_date, first), min(r.end_date, last), holidays)) for r in requests)
-    return {"type": LeaveRequest.Type(leave_type).label, "entitled": entitled, "used": used,
-            "available": None if entitled is None else entitled - used}
+    used = Decimal(0)
+    for r in requests:
+        days = Decimal(len(working_dates(max(r.start_date, first), min(r.end_date, last), holidays)))
+        if r.half_day and days:
+            days = Decimal("0.5")
+        used += days
+    carried = _carried_forward(employee, leave_type, year) if entitled is not None else Decimal(0)
+    total = None if entitled is None else entitled + carried
+    return {"type": LeaveRequest.Type(leave_type).label, "entitled": total, "accrued": entitled,
+            "carried": carried, "used": used, "available": None if total is None else total - used}
 
 
 def leave_balances(employee, year=None):
@@ -135,6 +179,8 @@ def generate_payroll(month):
             skipped += 1  # Not employed in that month.
             continue
         payroll.save()
+        from .services_hr import snapshot_components
+        snapshot_components(payroll)
         created += 1
     return created, skipped
 

@@ -25,25 +25,34 @@ hardening expected of a production HR product.
   HSTS, `__Host-` cookies, CSRF everywhere, per-request DB transactions.
 - **Operational** — Docker/Compose stack (nginx + gunicorn + MySQL), health
   checks, structured JSON logs, CI on every push.
+- **Full HR suite** — salary components & PDF payslips, employee documents,
+  onboarding/offboarding checklists, company directory, org chart, announcements,
+  an in-app notification centre and attendance-correction requests.
+- **Analytics** — a reports dashboard (headcount trend, attrition, leave
+  utilisation, attendance mix, payroll cost) rendered as server-side SVG, so the
+  strict Content-Security-Policy needs no third-party chart scripts.
+- **REST API** — read-only, token-authenticated endpoints that respect the same
+  role scoping as the web app (see [`docs/API.md`](docs/API.md)).
+- **Polished UI** — a responsive design system with a built-in light/dark theme.
 
 ---
 
 ## Screens
 
-| Dashboard | Employees | Payroll |
+| Dashboard | Reports & analytics | Employee profile |
 |---|---|---|
-| ![Dashboard](docs/images/02-dashboard.png) | ![Employees](docs/images/03-employees.png) | ![Payroll](docs/images/04-payroll.png) |
+| ![Dashboard](docs/images/dashboard.png) | ![Reports](docs/images/reports.png) | ![Profile](docs/images/employee-profile.png) |
 
-| Leave requests | Attendance | Audit log |
+| Org chart | Onboarding | Payslip |
 |---|---|---|
-| ![Leave](docs/images/05-leaves.png) | ![Attendance](docs/images/06-attendance.png) | ![Audit log](docs/images/10-audit-log.png) |
+| ![Org chart](docs/images/org-chart.png) | ![Onboarding](docs/images/onboarding.png) | ![Payslip](docs/images/payslip.png) |
 
-| Employee self-service | Manager's team | Payslip |
+| Sign in | Employee self-service | Dark mode |
 |---|---|---|
-| ![Portal](docs/images/17-employee-portal.png) | ![Team](docs/images/16-manager-team.png) | ![Payslip](docs/images/19-payslip.png) |
+| ![Login](docs/images/login.png) | ![Portal](docs/images/employee-portal.png) | ![Dark](docs/images/dashboard-dark.png) |
 
 See [`docs/FEATURES.md`](docs/FEATURES.md) for the full screen-by-screen tour,
-including mobile views and the security pages.
+including the directory, announcements, notifications and mobile views.
 
 ---
 
@@ -56,7 +65,7 @@ including mobile views and the security pages.
 | **Payroll Officer** | People & salary | Record and pay payroll only |
 | **Auditor** | Everything, read-only | View and export; change nothing |
 | **Manager** | Their own reports | Approve their team's leave, see their attendance |
-| **Employee** | Only themselves | Check in/out, request leave, view own payslips |
+| **Employee** | Only themselves | Check in/out, request leave, fix attendance, view own documents & payslips |
 
 Roles are Django groups, created automatically after migration and editable in
 the admin. Full matrix and rationale: [`docs/SECURITY.md`](docs/SECURITY.md).
@@ -101,6 +110,8 @@ docker compose up -d --build
 | Document | What's in it |
 |---|---|
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Full feature tour with every screen |
+| [`docs/API.md`](docs/API.md) | REST API: authentication, endpoints, scoping |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | What is built and what is planned next |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, layers, request flow, how it scales |
 | [`docs/DATABASE.md`](docs/DATABASE.md) | Data model, ER diagram, constraints, migrations |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Access-control model, controls, threat model |
@@ -119,7 +130,7 @@ django-axes (lockout) · django-otp (TOTP MFA) · Docker · GitHub Actions.
 
 ## Tech at a glance
 
-- **~2,700 lines** of application code, **58 automated tests**, **94% coverage**,
+- **~2,700 lines** of application code, **78 automated tests**, **94% coverage**,
   passing on both SQLite and MySQL.
 - CI runs `ruff`, `bandit`, `pip-audit`, Django deploy checks and the full test
   matrix on every push.

@@ -25,10 +25,23 @@ def record(action, obj=None, changes=None, actor=None, name=""):
         object_type=obj._meta.model_name if obj is not None else "",
         object_id=str(obj.pk) if obj is not None else "",
         object_name=(str(obj) if obj is not None else name)[:200], changes=changes or {})
+    if action in ("access_granted", "access_removed", "exported", "mfa_removed") or (
+            action == "deleted" and obj is not None and obj._meta.model_name in ("employee", "payroll", "auditlog")):
+        _alert(entry)
     logger.info("%s %s", action, entry.object_type or "-", extra={"audit": {
         "id": entry.pk, "actor_id": entry.actor_id, "ip": entry.ip_address, "action": action,
         "object_type": entry.object_type, "object_id": entry.object_id, "fields": sorted(entry.changes)}})
     return entry
+
+
+def _alert(entry):
+    """Notify HR admins of a security-sensitive event. Best-effort; never blocks the write."""
+    try:
+        from .services_hr import notify_hr
+        notify_hr(f"Security event: {entry.action.replace('_',' ')} on {entry.object_name or entry.object_type}",
+                  level="warning")
+    except Exception:  # pragma: no cover - alerting must not break the audited action
+        logger.warning("audit alert failed for entry %s", entry.pk)
 
 
 def snapshot(obj):
@@ -94,7 +107,9 @@ def connect():
     from . import models
     User = get_user_model()
     audited = [models.Department, models.Employee, models.Holiday, models.Attendance,
-               models.LeaveRequest, models.Payroll, User, Group]
+               models.LeaveRequest, models.Payroll, models.EmployeeDocument, models.Announcement,
+               models.PayComponent, models.SalaryComponent, models.ChecklistTemplate,
+               models.AttendanceRegularization, User, Group]
     for model in audited:
         uid = f"audit.{model._meta.label_lower}"
         pre_save.connect(before_save, sender=model, dispatch_uid=uid)

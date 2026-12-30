@@ -57,10 +57,22 @@ concrete defects that were found and fixed. Each has a regression test (see
 16. **Mobile tables broke words mid-character** ("Decem-ber"). *Fix:* responsive
     table and typography adjustments.
 
+## Found during the product expansion
+
+17. **Unbounded recursion in leave carry-forward.** When carry-forward was
+    enabled, computing a year's balance recursed into the previous year with no
+    base case, eventually raising `RecursionError`. *Fix:* carry-forward stops
+    at the employee's join year — there is no balance to carry from before they
+    joined. Covered by a regression test.
+
 ## Beyond fixes
 
 On top of these repairs the application gained role-based access control,
 separation of duties, an append-only audit log, MFA, account lockout, leave
 balances, payslips, a manager self-service view, holiday handling, hardened
-settings and headers, a Docker/CI/operations story, and a documentation set — see
-the other files in `docs/`.
+settings and headers, a Docker/CI/operations story, and a documentation set. A
+later release added salary components and PDF payslips, employee documents,
+onboarding/offboarding checklists, a directory and org chart, announcements, a
+notification centre, attendance-correction requests, a reports dashboard, a
+read-only REST API and a light/dark design system — see
+[`ROADMAP.md`](ROADMAP.md) and the other files in `docs/`.

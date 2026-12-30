@@ -13,7 +13,16 @@ from django.views.decorators.http import require_POST
 from .. import services
 from ..forms import EmployeeLeaveForm
 from ..models import Employee, LeaveRequest, Payroll
-from ..policies import can_edit_employee, can_view_employee, can_view_payroll, can_view_salary, has_team, is_self, profile_for
+from ..policies import (
+    can_edit_employee,
+    can_manage_documents,
+    can_view_employee,
+    can_view_payroll,
+    can_view_salary,
+    has_team,
+    is_self,
+    profile_for,
+)
 from .records import error_text
 
 
@@ -31,7 +40,21 @@ def render_profile(request, employee):
         "can_edit": can_edit_employee(user, employee),
         "can_invite": user.has_perm("core.change_employee") and not own and employee.status == "active"
                       and (employee.user is None or not employee.user.has_usable_password()),
+        "documents": _visible_documents(user, employee, own),
+        "can_add_document": can_manage_documents(user, employee),
+        "can_delete_document": user.has_perm("core.delete_employeedocument"),
+        "checklists": employee.checklists.prefetch_related("items") if user.has_perm("core.view_employeechecklist") else [],
+        "salary_components": employee.salary_components.select_related("component") if can_view_salary(user, employee) else [],
     })
+
+
+def _visible_documents(user, employee, own):
+    docs = employee.documents.all()
+    if user.has_perm("core.view_employeedocument"):
+        return docs
+    if own:
+        return docs.filter(visible_to_employee=True)
+    return docs.none()
 
 
 @login_required
@@ -101,8 +124,21 @@ def payslip(request, pk):
     payroll = get_object_or_404(Payroll.objects.select_related("employee__department"), pk=pk)
     if not can_view_payroll(request.user, payroll.employee):
         raise PermissionDenied
+    lines = list(payroll.lines.all())
     return render(request, "core/payslip.html", {"payroll": payroll, "employee": payroll.employee,
-        "earnings": payroll.basic_salary + payroll.allowances, "section": "payroll"})
+        "earnings": payroll.gross_salary, "deductions_total": payroll.total_deductions,
+        "lines": lines, "section": "payroll"})
+
+
+@login_required
+def payslip_pdf(request, pk):
+    payroll = get_object_or_404(Payroll.objects.select_related("employee__department"), pk=pk)
+    if not can_view_payroll(request.user, payroll.employee):
+        raise PermissionDenied
+    from .. import audit
+    from ..pdf import render_payslip
+    audit.record("accessed", payroll, changes={"payslip": ["", "pdf"]})
+    return render_payslip(payroll)
 
 
 @permission_required("core.change_employee", raise_exception=True)

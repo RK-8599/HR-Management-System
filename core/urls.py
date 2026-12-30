@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from .views import dashboard, mfa, portal, records
+from .views import dashboard, mfa, portal, records, workflow
 
 urlpatterns = [
     path("", dashboard.dashboard, name="dashboard"),
@@ -14,6 +14,27 @@ urlpatterns = [
     path("employees/<int:pk>/profile/", portal.employee_detail, name="employee_detail"),
     path("employees/<int:pk>/invite/", portal.invite, name="invite"),
     path("payroll/<int:pk>/payslip/", portal.payslip, name="payslip"),
+    path("payroll/<int:pk>/payslip.pdf", portal.payslip_pdf, name="payslip_pdf"),
+
+    path("search/", workflow.search, name="search"),
+    path("reports/", workflow.reports, name="reports"),
+    path("directory/", workflow.directory, name="directory"),
+    path("org-chart/", workflow.org_chart, name="org_chart"),
+    path("announcements/", workflow.announcements_feed, name="announcements"),
+    path("notifications/", workflow.notifications, name="notifications"),
+    path("notifications/read/", workflow.notifications_read, name="notifications_read"),
+
+    path("onboarding/", workflow.checklists, name="checklists"),
+    path("onboarding/assign/", workflow.assign_checklist_view, name="assign_checklist"),
+    path("onboarding/item/<int:pk>/toggle/", workflow.toggle_checklist, name="toggle_checklist"),
+
+    path("portal/regularize/", workflow.request_regularization, name="request_regularization"),
+    path("records/regularizations/", workflow.regularizations, name="regularizations_list"),
+    path("regularizations/<int:pk>/<str:decision>/", workflow.decide_regularization_view, name="decide_regularization"),
+
+    path("employees/<int:pk>/documents/add/", workflow.upload_document, name="upload_document"),
+    path("documents/<int:pk>/download/", workflow.download_document, name="download_document"),
+    path("documents/<int:pk>/delete/", workflow.delete_document, name="delete_document"),
 
     path("security/", mfa.status, name="mfa_status"),
     path("security/verify/", mfa.verify, name="mfa_verify"),

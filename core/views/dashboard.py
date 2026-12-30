@@ -22,6 +22,8 @@ def dashboard(request):
         "distribution": departments,
         "employees": active.select_related("department").order_by("-joined_on", "-pk")[:4],
     }
+    from ..services_hr import active_announcements
+    context["announcements"] = active_announcements()[:3]
     if user.has_perm("core.view_attendance"):
         context["present"] = Attendance.objects.filter(
             date=today, status__in=["present", "half_day"], employee__status="active").count()

@@ -25,5 +25,6 @@ urlpatterns = [
     path("password/set/done/", auth.PasswordResetCompleteView.as_view(
         template_name="core/password_message.html", extra_context={"title": "Password saved", "message":
             "You can now sign in with your new password."}), name="password_reset_complete"),
+    path("api/", include("core.api")),
     path("", include("core.urls")),
 ]

@@ -1,9 +1,23 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import Attendance, Department, Employee, Holiday, LeaveRequest, Payroll
+from .models import (
+    Announcement,
+    Attendance,
+    AttendanceRegularization,
+    Department,
+    Employee,
+    EmployeeDocument,
+    Holiday,
+    LeaveRequest,
+    Payroll,
+    SalaryComponent,
+)
+
+CUR = settings.CURRENCY_SYMBOL
 
 
 class StyledModelForm(forms.ModelForm):
@@ -35,7 +49,7 @@ class EmployeeForm(StyledModelForm):
         model = Employee
         fields = ["employee_id", "first_name", "last_name", "email", "phone", "department", "designation",
                   "manager", "joined_on", "monthly_salary", "status", "left_on", "user"]
-        labels = {"user": "Login account", "monthly_salary": "Monthly salary (₹)"}
+        labels = {"user": "Login account", "monthly_salary": f"Monthly salary ({CUR})"}
         help_texts = {
             "user": "Leave empty and use “Invite to PeopleHub” on the profile page to create one.",
             "left_on": "Required when the status is Inactive.",
@@ -67,12 +81,12 @@ class AttendanceForm(StyledModelForm):
 class LeaveForm(StyledModelForm):
     class Meta:
         model = LeaveRequest
-        fields = ["employee", "leave_type", "start_date", "end_date", "reason"]
+        fields = ["employee", "leave_type", "start_date", "end_date", "half_day", "reason"]
 
 
 class EmployeeLeaveForm(LeaveForm):
     class Meta(LeaveForm.Meta):
-        fields = ["leave_type", "start_date", "end_date", "reason"]
+        fields = ["leave_type", "start_date", "end_date", "half_day", "reason"]
 
     def __init__(self, *args, employee, **kwargs):
         super().__init__(*args, **kwargs)
@@ -84,7 +98,7 @@ class PayrollForm(StyledModelForm):
     class Meta:
         model = Payroll
         fields = ["employee", "month", "basic_salary", "allowances", "deductions"]
-        labels = {"basic_salary": "Basic salary (₹)", "allowances": "Allowances (₹)", "deductions": "Deductions (₹)"}
+        labels = {"basic_salary": f"Basic salary ({CUR})", "allowances": f"Allowances ({CUR})", "deductions": f"Deductions ({CUR})"}
 
 
 class PayrollMonthForm(forms.Form):
@@ -101,3 +115,42 @@ class PayrollMonthForm(forms.Form):
 class MFACodeForm(forms.Form):
     code = forms.CharField(label="Authentication code", max_length=16, strip=True, widget=forms.TextInput(
         attrs={"autocomplete": "one-time-code", "autofocus": True}))
+
+
+class AnnouncementForm(StyledModelForm):
+    class Meta:
+        model = Announcement
+        fields = ["title", "body", "pinned", "starts_on", "expires_on"]
+
+
+class EmployeeDocumentForm(StyledModelForm):
+    class Meta:
+        model = EmployeeDocument
+        fields = ["title", "category", "file", "visible_to_employee"]
+
+
+class SalaryComponentForm(StyledModelForm):
+    class Meta:
+        model = SalaryComponent
+        fields = ["component", "amount"]
+        labels = {"amount": f"Amount ({CUR})"}
+
+    def __init__(self, *args, employee=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if employee is not None:
+            self.instance.employee = employee
+        from .models import PayComponent
+        self.fields["component"].queryset = PayComponent.objects.filter(active=True)
+
+
+class RegularizationForm(StyledModelForm):
+    class Meta:
+        model = AttendanceRegularization
+        fields = ["date", "requested_status", "check_in", "check_out", "reason"]
+        labels = {"requested_status": "Attendance status"}
+
+    def __init__(self, *args, employee, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.employee = employee
+        self.fields["requested_status"] = forms.ChoiceField(
+            choices=Attendance.Status.choices, label="Attendance status")

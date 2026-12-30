@@ -148,3 +148,33 @@ or any load balancer with no stickiness required.
 | Groups/permissions for roles | Standard, admin-editable, no custom tables | Coarser than full ABAC |
 | WhiteNoise | No extra static infra | Not a CDN (add one if needed) |
 | Monolith | Right size for this domain | Would split services only at much larger scale |
+
+---
+
+## Product modules (expansion)
+
+The product layer is organised as additional, self-contained modules that reuse
+the same service/policy/audit spine:
+
+- **`core/models_hr.py`** — documents, pay components & salary structure,
+  announcements, notifications, checklist templates & instances, attendance
+  regularizations. Imported into `core.models` so the app label and migrations
+  are unchanged.
+- **`core/services_hr.py`** — transactional operations for these modules
+  (notifications, component snapshots, checklist assignment/completion,
+  regularization submit/decide, announcement posting) plus HR-admin alerting.
+- **`core/views/workflow.py`** — reports/analytics, directory, org chart,
+  checklists, regularizations, notifications, announcements feed, documents and
+  the global search redirect.
+- **`core/pdf.py`** — payslip PDF generation with ReportLab (pure Python, no
+  system libraries).
+- **`core/api.py`** — a Django REST Framework router with read-only, token-
+  authenticated, role-scoped viewsets (`docs/API.md`).
+- **`core/templatetags/ui.py`** — inline SVG icons and server-rendered SVG
+  charts, so the strict CSP needs no icon font or chart script. Dynamic text in
+  charts is HTML-escaped before `mark_safe`.
+
+Charts are computed in the reports view and rendered as SVG in templates; there
+is no client-side charting dependency. The light/dark theme is a set of CSS
+custom properties toggled by a small self-hosted script (`static/core/theme.js`)
+that sets `data-theme` before paint to avoid a flash.

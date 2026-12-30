@@ -71,3 +71,22 @@ def can_decide_leave(user, leave):
 
 def can_process_payroll(user, employee):
     return user.has_perm("core.change_payroll") and not is_self(user, employee)
+
+
+def can_view_document(user, document):
+    if user.has_perm("core.view_employeedocument"):
+        return True
+    return document.visible_to_employee and is_self(user, document.employee)
+
+
+def can_manage_documents(user, employee):
+    return user.has_perm("core.add_employeedocument") and not is_self(user, employee)
+
+
+def can_view_profile_section(user, employee, section):
+    """Fine-grained profile tabs. section in {documents, checklists}."""
+    if section == "documents":
+        return user.has_perm("core.view_employeedocument") or is_self(user, employee)
+    if section == "checklists":
+        return user.has_perm("core.view_employeechecklist")
+    return False

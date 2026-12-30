@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth",
     "django.contrib.contenttypes", "django.contrib.sessions",
     "django.contrib.messages", "whitenoise.runserver_nostatic", "django.contrib.staticfiles",
+    "rest_framework", "rest_framework.authtoken",
     "axes", "django_otp", "django_otp.plugins.otp_totp", "django_otp.plugins.otp_static",
     "core.apps.CoreConfig",
 ]
@@ -143,7 +144,8 @@ if HTTPS_ONLY:
 TRUSTED_PROXY_COUNT = env.number("TRUSTED_PROXY_COUNT", 0)
 if TRUSTED_PROXY_COUNT:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = (env.number('MAX_UPLOAD_MB', 10) + 1) * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 
 # --- Email ----------------------------------------------------------------------
 EMAIL_HOST = env.text("EMAIL_HOST")
@@ -166,14 +168,29 @@ LEAVE_ENTITLEMENTS = {  # Working days per calendar year. "Other" leave has no l
     "sick": env.number("LEAVE_SICK_DAYS", 10),
     "annual": env.number("LEAVE_ANNUAL_DAYS", 18),
 }
+# Unused balance that may carry into next year, per leave type. 0 disables.
+LEAVE_CARRY_FORWARD = {
+    "casual": env.number("LEAVE_CARRY_CASUAL", 0),
+    "sick": env.number("LEAVE_CARRY_SICK", 0),
+    "annual": env.number("LEAVE_CARRY_ANNUAL", 6),
+}
+# Accrue entitlement month by month through the year instead of granting it all on 1 Jan.
+LEAVE_MONTHLY_ACCRUAL = env.flag("LEAVE_MONTHLY_ACCRUAL", False)
 
 # --- Locale, static files -----------------------------------------------------------
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = env.text("TIME_ZONE", "Asia/Kolkata")
+CURRENCY_CODE = env.text("CURRENCY_CODE", "INR")
+CURRENCY_SYMBOL = env.text("CURRENCY_SYMBOL", "₹")
+CURRENCY_LOCALE = env.text("CURRENCY_LOCALE", "en-IN")
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / env.text("MEDIA_ROOT", "media")
+# Uploaded HR documents are private; served through a permission-checked view.
+MAX_UPLOAD_MB = env.number("MAX_UPLOAD_MB", 10)
 if not DEVELOPMENT:
     STORAGES = {
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
@@ -193,4 +210,19 @@ LOGGING = {
                              "formatter": "plain" if DEVELOPMENT else "json"}},
     "root": {"handlers": ["console"], "level": env.text("LOG_LEVEL", "INFO")},
     "loggers": {"django": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}
+
+# --- REST API (read-only, token auth) -------------------------------------------
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 25,
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {"user": "120/min"},
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "UNAUTHENTICATED_USER": None,
 }

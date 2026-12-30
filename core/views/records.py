@@ -16,8 +16,17 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .. import audit, services
-from ..forms import AttendanceForm, DepartmentForm, EmployeeForm, HolidayForm, LeaveForm, PayrollForm, PayrollMonthForm
-from ..models import Attendance, AuditLog, Department, Employee, Holiday, LeaveRequest, Payroll
+from ..forms import (
+    AnnouncementForm,
+    AttendanceForm,
+    DepartmentForm,
+    EmployeeForm,
+    HolidayForm,
+    LeaveForm,
+    PayrollForm,
+    PayrollMonthForm,
+)
+from ..models import Announcement, Attendance, AuditLog, Department, Employee, Holiday, LeaveRequest, Payroll
 from ..policies import can_decide_leave, can_edit_employee, can_process_payroll, is_self
 
 PERSON_SEARCH = ["employee__employee_id", "employee__first_name", "employee__last_name"]
@@ -48,6 +57,9 @@ CONFIG = {
     "holidays": {"model": Holiday, "form": HolidayForm, "title": "Holidays", "singular": "holiday",
         "description": "Company holidays. These days are not counted as leave.",
         "columns": ["Date", "Holiday"], "search": ["name"]},
+    "announcements": {"model": Announcement, "form": AnnouncementForm, "title": "Announcements", "singular": "announcement",
+        "description": "Company-wide notices shown on everyone's dashboard.",
+        "columns": ["Title", "Window", "Pinned", "Posted by"], "search": ["title", "body"]},
     "audit": {"model": AuditLog, "form": None, "title": "Audit log", "singular": "entry",
         "description": "Who did what, when and from where. Entries cannot be changed or removed.",
         "columns": ["Time", "Account", "Action", "Record", "Changes", "Address"],
@@ -56,7 +68,8 @@ CONFIG = {
 
 
 def money(amount):
-    return f"₹{amount:,.2f}"
+    from django.conf import settings
+    return f"{settings.CURRENCY_SYMBOL}{amount:,.2f}"
 
 
 def config(section):
@@ -120,6 +133,11 @@ def cells_for(section, obj, holidays=None):
         return [cell(obj.name), cell(obj.description or "—"), cell(obj.employee_count)]
     if section == "holidays":
         return [cell(f"{obj.date:%d %b %Y}"), cell(obj.name)]
+    if section == "announcements":
+        window = f"{obj.starts_on:%d %b %Y}" + (f" – {obj.expires_on:%d %b %Y}" if obj.expires_on else " →")
+        return [cell(obj.title, secondary=obj.body[:60] + ("…" if len(obj.body) > 60 else "")),
+                cell(window), cell("Pinned" if obj.pinned else "—", "leave" if obj.pinned else None),
+                cell(obj.posted_by.get_full_name() if obj.posted_by else "—")]
     if section == "audit":
         changes = "; ".join(f"{key}: {json.dumps(pair[0], ensure_ascii=False)} → {json.dumps(pair[1], ensure_ascii=False)}"
                             for key, pair in obj.changes.items())
@@ -206,9 +224,15 @@ def export_records(request, section):
     return response
 
 
-def save_record(section, form):
+def save_record(request, section, form):
     if section == "leaves":
         services.submit_leave(form.instance)
+        return
+    if section == "announcements":
+        from ..services_hr import post_announcement
+        if form.instance.posted_by_id is None:
+            form.instance.posted_by = request.user
+        post_announcement(form.instance)
         return
     form.save()
     if section == "employees":
@@ -252,7 +276,7 @@ def _form(request, section, instance):
             # Use the portal for your own attendance and leave; pay needs a colleague.
             form.add_error("employee", "You cannot create or change your own HR records.")
         else:
-            save_record(section, form)
+            save_record(request, section, form)
             messages.success(request, f"{conf['singular'].capitalize()} {'updated' if instance else 'added'} successfully.")
             return redirect("records", section=section)
     salaries = {}

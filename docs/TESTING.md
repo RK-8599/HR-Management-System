@@ -27,7 +27,7 @@ coverage run --source=core,hrms manage.py test --settings=hrms.test_settings
 coverage report --omit='*/tests/*,*/migrations/*'
 ```
 
-Current: **58 tests, 94% line coverage**, green on SQLite and MySQL.
+Current: **78 tests, 94% line coverage**, green on SQLite and MySQL.
 
 ## What's covered
 

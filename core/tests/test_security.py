@@ -20,7 +20,8 @@ class AccessTests(HRTestCase):
     # section -> what each role may do: v(iew) a(dd)
     MATRIX = {
         "HR Admin": {s: "va" for s in CONFIG} | {"audit": "v"},
-        "HR Officer": {"employees": "v", "departments": "v", "holidays": "v", "attendance": "va", "leaves": "va"},
+        "HR Officer": {"employees": "v", "departments": "v", "holidays": "v", "attendance": "va",
+                       "leaves": "va", "announcements": "va"},
         "Payroll Officer": {"employees": "v", "departments": "v", "holidays": "v", "payroll": "va"},
         "Auditor": {s: "v" for s in CONFIG},
         None: {},

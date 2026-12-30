@@ -179,6 +179,7 @@ class LeaveRequest(models.Model):
     start_date = models.DateField()
     end_date = models.DateField()
     reason = models.TextField(max_length=500)
+    half_day = models.BooleanField(default=False, help_text="A single-day request taken as a half day.")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     submitted_at = models.DateTimeField(auto_now_add=True)
     decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
@@ -191,7 +192,10 @@ class LeaveRequest(models.Model):
         constraints = [models.CheckConstraint(condition=models.Q(end_date__gte=models.F("start_date")), name="valid_leave_dates")]
 
     def working_days(self, holidays=None):
-        return len(working_dates(self.start_date, self.end_date, holidays))
+        days = len(working_dates(self.start_date, self.end_date, holidays))
+        if self.half_day and days:
+            return Decimal("0.5")
+        return Decimal(days)
 
     def clean(self):
         if not (self.start_date and self.end_date):
@@ -200,6 +204,8 @@ class LeaveRequest(models.Model):
             raise ValidationError({"end_date": "End date must be on or after start date."})
         if (self.end_date - self.start_date).days >= MAX_LEAVE_SPAN:
             raise ValidationError({"end_date": "A single request cannot be longer than one year."})
+        if self.half_day and self.start_date != self.end_date:
+            raise ValidationError({"half_day": "A half day applies to a single date only."})
         if not self.employee_id or self.leave_type not in self.Type.values or self.status not in self.OPEN:
             return
         problem = self.employee.employment_error(self.start_date, self.end_date)
@@ -216,7 +222,7 @@ class LeaveRequest(models.Model):
         if not days:
             raise ValidationError("These dates are all weekends or holidays, so no leave is needed.")
         for year in sorted({day.year for day in days}):
-            wanted = sum(day.year == year for day in days)
+            wanted = Decimal("0.5") if self.half_day else Decimal(sum(day.year == year for day in days))
             available = leave_balance(self.employee, self.leave_type, year, exclude=self.pk)["available"]
             if available is not None and wanted > available:
                 raise ValidationError(f"Not enough {self.get_leave_type_display().lower()} leave for {year}: "
@@ -248,9 +254,28 @@ class Payroll(models.Model):
                 deductions__lte=models.F("basic_salary") + models.F("allowances") + Decimal("0.005"))),
         ]
 
+    def _component_totals(self):
+        earnings = deductions = Decimal(0)
+        if self.pk is None:
+            return earnings, deductions
+        for line in self.lines.all():
+            if line.kind == "earning":
+                earnings += line.amount
+            else:
+                deductions += line.amount
+        return earnings, deductions
+
+    @property
+    def gross_salary(self):
+        return self.basic_salary + self.allowances + self._component_totals()[0]
+
+    @property
+    def total_deductions(self):
+        return self.deductions + self._component_totals()[1]
+
     @property
     def net_salary(self):
-        return self.basic_salary + self.allowances - self.deductions
+        return self.gross_salary - self.total_deductions
 
     def clean(self):
         if self.month and self.month.day != 1:
@@ -316,3 +341,25 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.action} {self.object_name}".strip()
+
+
+from .models_hr import (  # noqa: E402  (placed last: these models reference the ones above)
+    Announcement,
+    AttendanceRegularization,
+    ChecklistTemplate,
+    ChecklistTemplateItem,
+    EmployeeChecklist,
+    EmployeeChecklistItem,
+    EmployeeDocument,
+    Notification,
+    PayComponent,
+    PayrollComponent,
+    SalaryComponent,
+)
+
+__all__ = [
+    "Department", "Employee", "Holiday", "Attendance", "LeaveRequest", "Payroll", "AuditLog",
+    "working_dates", "Announcement", "AttendanceRegularization", "ChecklistTemplate",
+    "ChecklistTemplateItem", "EmployeeChecklist", "EmployeeChecklistItem", "EmployeeDocument",
+    "Notification", "PayComponent", "PayrollComponent", "SalaryComponent",
+]

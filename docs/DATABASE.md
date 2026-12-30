@@ -96,3 +96,24 @@ administrator's later customisation is never overwritten.
 
 Run `python manage.py migrate`. `makemigrations --check` runs in CI so the
 models and migrations can never drift.
+
+---
+
+## Product-module tables (expansion)
+
+| Table | Purpose | Notable constraints |
+|---|---|---|
+| `EmployeeDocument` | Files attached to an employee | Extension allow-list; size checked in `clean()`; `visible_to_employee` gates portal access |
+| `PayComponent` | Reusable earning/deduction catalogue | Unique name; `kind` ∈ {earning, deduction} |
+| `SalaryComponent` | An employee's recurring component | Unique `(employee, component)`; non-negative amount |
+| `PayrollComponent` | Frozen component snapshot on a payslip | Keeps the name/amount even if the catalogue later changes |
+| `Announcement` | Company notices | `expires_on` ≥ `starts_on` |
+| `Notification` | Per-user in-app notification | Indexed on `(recipient, read_at)` |
+| `ChecklistTemplate` / `ChecklistTemplateItem` | Reusable onboarding/offboarding templates | Ordered items |
+| `EmployeeChecklist` / `EmployeeChecklistItem` | Assigned checklist instances | Per-item completion with who/when |
+| `AttendanceRegularization` | Request to add/fix a past attendance day | Past-date and employment validation; `decide_regularization` permission |
+
+Leave entitlement is no longer a flat annual number: it is computed from the
+configured base plus optional **monthly accrual** (pro-rated for mid-year
+joiners) and **carry-forward** (capped, and bounded at the join year to avoid
+recursion). Half-day leave counts as 0.5 of a working day.

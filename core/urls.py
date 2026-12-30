@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from .views import dashboard, mfa, portal, records, workflow
+from .views import ats, dashboard, mfa, portal, records, workflow
 
 urlpatterns = [
     path("", dashboard.dashboard, name="dashboard"),
@@ -17,6 +17,21 @@ urlpatterns = [
     path("payroll/<int:pk>/payslip.pdf", portal.payslip_pdf, name="payslip_pdf"),
 
     path("search/", workflow.search, name="search"),
+    # --- Applicant tracking ---
+    path("jobs/", ats.jobs, name="jobs"),
+    path("jobs/new/", ats.job_form, name="job_create"),
+    path("jobs/<int:pk>/", ats.job_detail, name="job_detail"),
+    path("jobs/<int:pk>/edit/", ats.job_form, name="job_edit"),
+    path("jobs/<int:pk>/close/", ats.job_close, name="job_close"),
+    path("jobs/<int:pk>/add-candidate/", ats.add_candidate, name="add_candidate"),
+    path("applications/<int:pk>/", ats.application_detail, name="application_detail"),
+    path("applications/<int:pk>/move/", ats.move_application, name="move_application"),
+    path("applications/<int:pk>/rate/", ats.rate_application_view, name="rate_application"),
+    path("applications/<int:pk>/note/", ats.add_note_view, name="add_application_note"),
+    path("applications/<int:pk>/interview/", ats.schedule_interview_view, name="schedule_interview"),
+    path("applications/<int:pk>/hire/", ats.hire_view, name="hire_application"),
+    path("interviews/<int:pk>/feedback/", ats.feedback_view, name="interview_feedback"),
+
     path("reports/", workflow.reports, name="reports"),
     path("directory/", workflow.directory, name="directory"),
     path("org-chart/", workflow.org_chart, name="org_chart"),

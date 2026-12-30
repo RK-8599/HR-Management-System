@@ -27,7 +27,7 @@ coverage run --source=core,hrms manage.py test --settings=hrms.test_settings
 coverage report --omit='*/tests/*,*/migrations/*'
 ```
 
-Current: **78 tests, 94% line coverage**, green on SQLite and MySQL.
+Current: **90 tests, 91% line coverage**, green on SQLite and MySQL.
 
 ## What's covered
 
@@ -36,6 +36,8 @@ Current: **78 tests, 94% line coverage**, green on SQLite and MySQL.
 | `core/tests/test_records.py` | CRUD, search/filter/export, employee lifecycle, duplicates (case-insensitive), attendance & employment-date rules, dashboard counts, payroll calculation/locking/monthly run, payslip privacy, demo seeding |
 | `core/tests/test_leave.py` | Leave workflow, balances, weekends/holidays, overlap, approver rules (never self), attendance reconciliation, cancellation, portal, check-in/out, manager team |
 | `core/tests/test_security.py` | Full role→permission matrix, authentication required, profile/salary privacy, separation of duties, admin can't bypass rules, lockout (incl. forged `X-Forwarded-For`), CSRF, open-redirect, leaver sessions, invitations, MFA enrolment/gating/throttling, security headers, no inline JS/CSS, output escaping, audit completeness & append-only, upgrade migration |
+| `core/tests/test_product.py` | Leave accrual/carry-forward/half-day, salary components & payslip totals, document upload validation, announcements, checklists, attendance regularisation, reports & REST API scoping |
+| `core/tests/test_ats.py` | Recruiting pipeline stage moves, interview feedback, candidate access scoping (hiring-manager vs recruiter), duplicate-application guard, and the hire → employee + onboarding flow |
 
 Each of the ten defects from the original prototype
 ([`BUGFIXES.md`](BUGFIXES.md)) has at least one regression test.

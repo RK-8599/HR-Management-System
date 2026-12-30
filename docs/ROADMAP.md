@@ -28,6 +28,18 @@ work end-to-end, rather than many shallow ones.
 - **Employee documents**: upload contracts, ID proofs and certificates with
   per-document visibility and access-controlled download.
 
+### Recruiting (Applicant Tracking)
+- **Job postings** with department, hiring manager, employment type, openings and
+  lifecycle status (draft → open → filled/closed).
+- A **candidate pipeline** board (applied → screening → interview → offer →
+  hired/rejected/withdrawn) with per-candidate ratings and notes.
+- **Interview scheduling** and structured **feedback / scorecards** with a
+  hire-recommendation scale.
+- **Hire → employee**: hiring a candidate creates the employee record, marks the
+  job filled, and starts their onboarding checklist automatically.
+- A dedicated **Recruiter** role, plus scoped access so a hiring manager sees only
+  their own job's pipeline.
+
 ### Insight & integration
 - **Reports dashboard**: headcount trend, attrition, average tenure, leave
   utilisation, attendance mix and payroll cost by department — rendered as
@@ -46,12 +58,13 @@ Every item above ships with automated tests and runs on both SQLite and MySQL.
 These are genuine modules, each worth its own focused branch rather than a
 half-built inclusion here:
 
-1. **Applicant tracking (ATS)** — job postings, candidate pipeline, interview
-   stages and scorecards.
-2. **Performance reviews** — goal/OKR cycles, self and manager reviews, ratings.
-3. **Single sign-on (SSO)** — SAML / OIDC ("Sign in with Google/Microsoft") and
+1. **Performance reviews** — goal/OKR cycles, self and manager reviews, ratings.
+2. **Single sign-on (SSO)** — SAML / OIDC ("Sign in with Google/Microsoft") and
    WebAuthn passkeys as a stronger second factor.
-4. **Multi-tenancy** — multiple companies in one deployment with isolated data.
+3. **Multi-tenancy** — multiple companies in one deployment with isolated data.
+
+> Applicant tracking (ATS) was on this list and has now shipped — see
+> **Recruiting** under "Delivered" above.
 
 ## Also under consideration
 

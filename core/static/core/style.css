@@ -298,3 +298,33 @@ progress.bar::-moz-progress-bar{background:var(--brand);border-radius:20px}
 .inline-form .field{flex:1;min-width:200px;margin:0}
 .block{display:block}
 progress.thin{height:8px;width:100%}
+
+/* ---- Applicant tracking ---- */
+.board{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px}
+.board-col{flex:0 0 250px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.board-col h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.board-col .count{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:1px 8px;font-size:11px;color:var(--muted)}
+.cand-card{display:block;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 12px;box-shadow:var(--shadow)}
+.cand-card:hover{border-color:var(--brand);box-shadow:var(--shadow-lg)}
+.cand-card strong{display:block;font-size:13.5px}
+.cand-card small{color:var(--faint);font-size:11.5px}
+.cand-meta{display:flex;gap:8px;align-items:center;margin-top:7px}
+.stars{display:inline-flex;gap:1px;color:var(--warn)}
+.stars .off{color:var(--border-strong)}
+.rate-form{display:inline-flex;gap:2px}
+.rate-form button{color:var(--border-strong);font-size:17px;line-height:1;padding:0 1px}
+.rate-form button.on,.rate-form button:hover{color:var(--warn)}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}
+.step{flex:1;min-width:70px;text-align:center;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:600;background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+.step.done{background:var(--brand-soft);color:var(--brand-ink);border-color:transparent}
+.step.current{background:var(--brand);color:#fff;border-color:transparent}
+.rec-badge{font-weight:650;font-size:11.5px;padding:3px 9px;border-radius:7px}
+.rec-strong_yes,.rec-yes{background:var(--good-bg);color:var(--good)}
+.rec-no,.rec-strong_no{background:var(--bad-bg);color:var(--bad)}
+.timeline-item{border-left:2px solid var(--border);padding:0 0 16px 16px;position:relative}
+.timeline-item::before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.timeline-item:last-child{border-color:transparent}
+.note{background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:8px}
+.note small{color:var(--faint)}
+.iv-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.form-actions.flush{margin-top:10px;padding-top:0;border:0}

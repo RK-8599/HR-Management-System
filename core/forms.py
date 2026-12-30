@@ -8,10 +8,13 @@ from .models import (
     Announcement,
     Attendance,
     AttendanceRegularization,
+    Candidate,
     Department,
     Employee,
     EmployeeDocument,
     Holiday,
+    Interview,
+    JobPosting,
     LeaveRequest,
     Payroll,
     SalaryComponent,
@@ -154,3 +157,83 @@ class RegularizationForm(StyledModelForm):
         self.instance.employee = employee
         self.fields["requested_status"] = forms.ChoiceField(
             choices=Attendance.Status.choices, label="Attendance status")
+
+
+# --- Applicant tracking ---------------------------------------------------------
+
+class JobPostingForm(StyledModelForm):
+    class Meta:
+        model = JobPosting
+        fields = ["title", "department", "hiring_manager", "employment_type", "location",
+                  "openings", "description", "status"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["hiring_manager"].queryset = Employee.objects.filter(status=Employee.Status.ACTIVE)
+        self.fields["hiring_manager"].required = False
+
+
+class CandidateForm(StyledModelForm):
+    class Meta:
+        model = Candidate
+        fields = ["full_name", "email", "phone", "headline", "source", "resume"]
+
+
+class ApplicationCreateForm(forms.Form):
+    """Add a candidate to a job's pipeline in one step."""
+    full_name = forms.CharField(max_length=120)
+    email = forms.EmailField()
+    phone = forms.CharField(max_length=20, required=False)
+    headline = forms.CharField(max_length=150, required=False, label="Current role / summary")
+    source = forms.ChoiceField(choices=Candidate.Source.choices, initial=Candidate.Source.DIRECT)
+    resume = forms.FileField(required=False)
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
+class InterviewForm(StyledModelForm):
+    class Meta:
+        model = Interview
+        fields = ["round_name", "scheduled_for", "mode", "interviewer"]
+        widgets = {"scheduled_for": forms.DateTimeInput(
+            format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["scheduled_for"].input_formats = ["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"]
+        self.fields["interviewer"].queryset = get_user_model().objects.filter(is_active=True).order_by("username")
+        self.fields["interviewer"].required = False
+
+
+class FeedbackForm(StyledModelForm):
+    class Meta:
+        model = Interview
+        fields = ["recommendation", "feedback"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["recommendation"].required = True
+
+
+class HireForm(StyledModelForm):
+    class Meta:
+        model = Employee
+        fields = ["employee_id", "first_name", "last_name", "email", "phone", "department",
+                  "designation", "manager", "joined_on", "monthly_salary"]
+        labels = {"monthly_salary": f"Monthly salary ({CUR})"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["manager"].queryset = Employee.objects.filter(status=Employee.Status.ACTIVE)
+        self.fields["manager"].required = False
+
+    def clean_employee_id(self):
+        return self.cleaned_data["employee_id"].strip().upper()
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
+class NoteForm(forms.Form):
+    text = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Add a note…"}))

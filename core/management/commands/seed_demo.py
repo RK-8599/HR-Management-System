@@ -8,11 +8,15 @@ from django.utils import timezone
 
 from core.models import (
     Announcement,
+    Application,
     Attendance,
+    Candidate,
     ChecklistTemplate,
     ChecklistTemplateItem,
     Department,
     Employee,
+    Interview,
+    JobPosting,
     LeaveRequest,
     PayComponent,
     Payroll,
@@ -112,5 +116,35 @@ class Command(BaseCommand):
                 item.done = True
                 item.done_at = timezone.now()
                 item.save()
+
+        # --- Recruiting: a couple of open roles with candidates across the pipeline ---
+        eng = departments["Engineering"]
+        manager = people.get("EMP001")
+        job1, _ = JobPosting.objects.get_or_create(title="Backend Engineer", department=eng, defaults={
+            "hiring_manager": manager, "employment_type": "full_time", "location": "Remote",
+            "openings": 2, "status": "open",
+            "description": "Build and scale our services. Python, Django and SQL experience preferred."})
+        job2, _ = JobPosting.objects.get_or_create(title="HR Business Partner", department=departments["Human Resources"],
+            defaults={"employment_type": "full_time", "location": "Chennai", "openings": 1, "status": "open",
+                      "description": "Partner with leaders on people strategy, hiring and employee relations."})
+        pipeline = [
+            (job1, "Rhea Kapoor", "rhea.kapoor@example.com", "Senior Backend Engineer", "applied", 0),
+            (job1, "Sanjay Verma", "sanjay.verma@example.com", "Backend Engineer @ FinCo", "screening", 3),
+            (job1, "Divya Nair", "divya.nair@example.com", "Platform Engineer", "interview", 4),
+            (job1, "Imran Qureshi", "imran.qureshi@example.com", "Full-stack Developer", "offer", 5),
+            (job2, "Leela Menon", "leela.menon@example.com", "HR Generalist", "screening", 4),
+            (job2, "Farah Khan", "farah.khan@example.com", "People Ops Lead", "interview", 3),
+        ]
+        for job, name, email, headline, stage, rating in pipeline:
+            if Application.objects.filter(job=job, candidate__email=email).exists():
+                continue
+            cand = Candidate.objects.create(full_name=name, email=email, headline=headline,
+                                            source="job_board")
+            app = Application.objects.create(job=job, candidate=cand, stage=stage, rating=rating)
+            if stage in ("interview", "offer"):
+                Interview.objects.create(application=app, round_name="Technical screen", mode="video",
+                    scheduled_for=timezone.now() - timedelta(days=2), completed=True,
+                    recommendation="yes" if stage == "offer" else "strong_yes",
+                    feedback="Solid fundamentals and clear communication.")
 
         self.stdout.write(self.style.SUCCESS("Fictional demo records are ready. Use your existing login account."))

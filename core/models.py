@@ -343,6 +343,13 @@ class AuditLog(models.Model):
         return f"{self.action} {self.object_name}".strip()
 
 
+from .models_ats import (  # noqa: E402
+    Application,
+    ApplicationNote,
+    Candidate,
+    Interview,
+    JobPosting,
+)
 from .models_hr import (  # noqa: E402  (placed last: these models reference the ones above)
     Announcement,
     AttendanceRegularization,
@@ -362,4 +369,5 @@ __all__ = [
     "working_dates", "Announcement", "AttendanceRegularization", "ChecklistTemplate",
     "ChecklistTemplateItem", "EmployeeChecklist", "EmployeeChecklistItem", "EmployeeDocument",
     "Notification", "PayComponent", "PayrollComponent", "SalaryComponent",
+    "Application", "ApplicationNote", "Candidate", "Interview", "JobPosting",
 ]

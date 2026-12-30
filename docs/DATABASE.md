@@ -113,6 +113,21 @@ models and migrations can never drift.
 | `EmployeeChecklist` / `EmployeeChecklistItem` | Assigned checklist instances | Per-item completion with who/when |
 | `AttendanceRegularization` | Request to add/fix a past attendance day | Past-date and employment validation; `decide_regularization` permission |
 
+### Recruiting (ATS) tables
+
+| Table | Purpose | Notable constraints |
+|---|---|---|
+| `JobPosting` | An open role | `openings` ≥ 1; `status` lifecycle (draft→open→filled/closed); `manage_recruitment` permission |
+| `Candidate` | A person applying | Email normalised (lower-cased) in `clean()`; résumé extension allow-list |
+| `Application` | One candidate in one job's pipeline | **Unique `(job, candidate)`**; `rating` ≤ 5 (DB check); `stage` drives the board; `hired_employee` 1-to-1 with `Employee` |
+| `Interview` | A scheduled round + feedback | `recommendation` ∈ strong-yes…strong-no; `completed` flips on feedback |
+| `ApplicationNote` | Hiring-team note thread | Ordered newest-first |
+
+Hiring a candidate is transactional: it creates the `Employee`, links it to the
+`Application` (`hired_employee`), flips the job to **filled** once its openings
+are met, and assigns the standard onboarding checklist — so an applicant becomes
+an employee without re-keying any data.
+
 Leave entitlement is no longer a flat annual number: it is computed from the
 configured base plus optional **monthly accrual** (pro-rated for mid-year
 joiners) and **carry-forward** (capped, and bounded at the join year to avoid

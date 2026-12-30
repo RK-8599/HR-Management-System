@@ -90,3 +90,33 @@ def can_view_profile_section(user, employee, section):
     if section == "checklists":
         return user.has_perm("core.view_employeechecklist")
     return False
+
+
+# --- Applicant tracking ---------------------------------------------------------
+
+def can_manage_recruitment(user):
+    return user.has_perm("core.manage_recruitment")
+
+
+def is_hiring_manager(user, job):
+    profile = profile_for(user)
+    return profile is not None and job.hiring_manager_id == profile.pk
+
+
+def can_view_job(user, job):
+    return can_manage_recruitment(user) or user.has_perm("core.view_jobposting") or is_hiring_manager(user, job)
+
+
+def can_view_application(user, application):
+    return can_manage_recruitment(user) or is_hiring_manager(user, application.job)
+
+
+def can_edit_application(user, application):
+    """Move stages, hire, reject. Recruiters do this; a hiring manager may triage
+    their own job's pipeline."""
+    return can_manage_recruitment(user) or is_hiring_manager(user, application.job)
+
+
+def can_give_feedback(user, interview):
+    return (can_manage_recruitment(user) or interview.interviewer_id == user.pk
+            or is_hiring_manager(user, interview.application.job))

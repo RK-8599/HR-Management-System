@@ -173,6 +173,14 @@ the same service/policy/audit spine:
 - **`core/templatetags/ui.py`** — inline SVG icons and server-rendered SVG
   charts, so the strict CSP needs no icon font or chart script. Dynamic text in
   charts is HTML-escaped before `mark_safe`.
+- **`core/models_ats.py` / `core/services_ats.py` / `core/views/ats.py`** — the
+  recruiting module: job postings, candidates, applications (a stage pipeline),
+  interviews and notes. Stage transitions and the hire flow are transactional
+  services (`select_for_update`) that emit audit entries and notifications. The
+  **hire** service reaches back into HR — it creates the `Employee`, marks the
+  job filled, and assigns the onboarding checklist — so recruiting and HR share
+  one data model rather than being bolted on. Access is scoped in `policies.py`:
+  recruiters see everything, a hiring manager sees only their own job's pipeline.
 
 Charts are computed in the reports view and rendered as SVG in templates; there
 is no client-side charting dependency. The light/dark theme is a set of CSS

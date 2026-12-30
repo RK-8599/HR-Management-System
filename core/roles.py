@@ -14,12 +14,15 @@ HR_ADMIN = "HR Admin"
 HR_OFFICER = "HR Officer"
 PAYROLL_OFFICER = "Payroll Officer"
 AUDITOR = "Auditor"
+RECRUITER = "Recruiter"
 
 ROLES = {
     HR_ADMIN: _crud("employee", "department", "attendance", "leaverequest", "payroll", "holiday",
                     "employeedocument", "announcement", "paycomponent", "salarycomponent",
-                    "checklisttemplate", "employeechecklist", "attendanceregularization")
-    + ["view_salary", "decide_leaverequest", "view_auditlog", "decide_regularization"],
+                    "checklisttemplate", "employeechecklist", "attendanceregularization",
+                    "jobposting", "candidate", "application", "interview", "applicationnote")
+    + ["view_salary", "decide_leaverequest", "view_auditlog", "decide_regularization",
+       "manage_recruitment"],
     # Day-to-day people operations. Deliberately cannot see any pay data.
     HR_OFFICER: ["view_employee", "view_department", "view_holiday", "decide_leaverequest",
                  "decide_regularization", "view_employeedocument", "add_employeedocument",
@@ -34,7 +37,13 @@ ROLES = {
     AUDITOR: ["view_employee", "view_department", "view_attendance", "view_leaverequest", "view_payroll",
               "view_salary", "view_holiday", "view_auditlog", "view_employeedocument",
               "view_announcement", "view_employeechecklist", "view_attendanceregularization",
-              "view_paycomponent", "view_salarycomponent"],
+              "view_paycomponent", "view_salarycomponent",
+              "view_jobposting", "view_candidate", "view_application", "view_interview"],
+    # Owns hiring. Can create employees so a hired candidate becomes an employee.
+    RECRUITER: ["view_department", "view_employee", "add_employee", "change_employee",
+                "view_employeechecklist", "add_employeechecklist", "change_employeechecklist",
+                "manage_recruitment"]
+    + _crud("jobposting", "candidate", "application", "interview", "applicationnote"),
 }
 
 

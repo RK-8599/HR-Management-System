@@ -28,6 +28,9 @@ hardening expected of a production HR product.
 - **Full HR suite** — salary components & PDF payslips, employee documents,
   onboarding/offboarding checklists, company directory, org chart, announcements,
   an in-app notification centre and attendance-correction requests.
+- **Recruiting (ATS)** — job postings, a drag-free candidate pipeline board,
+  interview scheduling and scorecards, and a one-click **hire → employee** flow
+  that also starts onboarding.
 - **Analytics** — a reports dashboard (headcount trend, attrition, leave
   utilisation, attendance mix, payroll cost) rendered as server-side SVG, so the
   strict Content-Security-Policy needs no third-party chart scripts.
@@ -43,9 +46,13 @@ hardening expected of a production HR product.
 |---|---|---|
 | ![Dashboard](docs/images/dashboard.png) | ![Reports](docs/images/reports.png) | ![Profile](docs/images/employee-profile.png) |
 
-| Org chart | Onboarding | Payslip |
+| Recruiting pipeline | Candidate / scorecard | Payslip |
 |---|---|---|
-| ![Org chart](docs/images/org-chart.png) | ![Onboarding](docs/images/onboarding.png) | ![Payslip](docs/images/payslip.png) |
+| ![Pipeline](docs/images/ats-pipeline.png) | ![Candidate](docs/images/ats-application.png) | ![Payslip](docs/images/payslip.png) |
+
+| Org chart | Onboarding | Directory |
+|---|---|---|
+| ![Org chart](docs/images/org-chart.png) | ![Onboarding](docs/images/onboarding.png) | ![Directory](docs/images/directory.png) |
 
 | Sign in | Employee self-service | Dark mode |
 |---|---|---|
@@ -130,7 +137,7 @@ django-axes (lockout) · django-otp (TOTP MFA) · Docker · GitHub Actions.
 
 ## Tech at a glance
 
-- **~2,700 lines** of application code, **78 automated tests**, **94% coverage**,
+- **~4,200 lines** of application code, **90 automated tests**, **91% coverage**,
   passing on both SQLite and MySQL.
 - CI runs `ruff`, `bandit`, `pip-audit`, Django deploy checks and the full test
   matrix on every push.

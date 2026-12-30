@@ -98,13 +98,39 @@ earnings/deductions breakdown and a downloadable **PDF**:
 
 ---
 
+## Recruiting (Applicant Tracking)
+
+![Recruiting pipeline](images/ats-pipeline.png)
+
+Open roles are tracked as **job postings** (department, hiring manager,
+employment type, number of openings, lifecycle status). Each job has a
+**pipeline board** showing every candidate grouped by stage — applied,
+screening, interview, offer, hired, rejected, withdrawn — with star ratings and
+interview counts at a glance.
+
+Opening a candidate shows a full **scorecard**: contact details, a star rating,
+the stage stepper, interview history with structured feedback and a
+hire/no-hire recommendation, and a running notes thread for the hiring team.
+
+![Candidate scorecard](images/ats-application.png)
+
+Recruiters (and the candidate's hiring manager) can move a candidate through the
+pipeline, schedule interviews, and record feedback. Hiring a candidate is a
+single action that **creates the employee record, marks the job filled, and
+starts their onboarding checklist automatically** — closing the loop from
+application to first day. Access is scoped: a hiring manager sees only their own
+job's pipeline, while the **Recruiter** role owns hiring across the company.
+
+---
+
 ## Onboarding & offboarding
 
 ![Onboarding](images/onboarding.png)
 
 Assign a reusable checklist (joining or exit) to an employee and track each task
 to completion, with a progress bar. The same checklist appears on the employee's
-profile.
+profile. New hires made through Recruiting have their onboarding checklist
+started for them.
 
 ---
 

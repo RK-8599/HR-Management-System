@@ -13,8 +13,25 @@
 <table class="mt16"><thead><tr><th>Deductions</th><th class="amount">Amount</th></tr></thead><tbody>
 {% if payroll.deductions %}<tr><td>Deductions</td><td class="amount">{{ payroll.deductions|money }}</td></tr>{% endif %}
 {% for line in lines %}{% if line.kind == 'deduction' %}<tr><td>{{ line.name }}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endif %}{% endfor %}
+{% if statutory %}
+{% if statutory.pf_employee %}<tr><td>Provident Fund (employee)</td><td class="amount">{{ statutory.pf_employee|money }}</td></tr>{% endif %}
+{% if statutory.esi_applicable %}<tr><td>ESI (employee)</td><td class="amount">{{ statutory.esi_employee|money }}</td></tr>{% endif %}
+{% if statutory.professional_tax %}<tr><td>Professional tax</td><td class="amount">{{ statutory.professional_tax|money }}</td></tr>{% endif %}
+{% if statutory.tds %}<tr><td>TDS (income tax · {{ statutory.get_regime_display|default:statutory.regime }} regime)</td><td class="amount">{{ statutory.tds|money }}</td></tr>{% endif %}
+{% endif %}
 <tr><td><strong>Total deductions</strong></td><td class="amount"><strong>{{ deductions_total|money }}</strong></td></tr>
 </tbody></table>
 <div class="totals net-row"><span>Net pay</span><strong>{{ payroll.net_salary|money }}</strong></div>
-<p class="muted mt14">This is a system-generated payslip. Statutory tax is not calculated by this system.</p></section>
+{% if statutory %}
+<table class="mt16"><thead><tr><th>Employer contributions</th><th class="amount">Amount</th></tr></thead><tbody>
+{% if statutory.pf_employer_epf or statutory.pf_employer_eps %}<tr><td>Provident Fund — EPF</td><td class="amount">{{ statutory.pf_employer_epf|money }}</td></tr>
+<tr><td>Pension — EPS</td><td class="amount">{{ statutory.pf_employer_eps|money }}</td></tr>{% endif %}
+{% if statutory.esi_applicable %}<tr><td>ESI (employer)</td><td class="amount">{{ statutory.esi_employer|money }}</td></tr>{% endif %}
+<tr><td><strong>Cost to company (month)</strong></td><td class="amount"><strong>{{ statutory.ctc_month|money }}</strong></td></tr>
+</tbody></table>
+<p class="muted mt14">Statutory figures (PF, ESI, professional tax, TDS) are computed for India per
+FY 2025-26 rules. TDS is an estimate under s.192; reconcile with investment proofs at year end.</p>
+{% else %}
+<p class="muted mt14">This is a system-generated payslip.</p>
+{% endif %}</section>
 {% endblock %}

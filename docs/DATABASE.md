@@ -33,6 +33,8 @@ user to one. Globally-unique fields are unique **per organization** via composit
 | `Membership` | Which organization a user acts within | One per user (OneToOne) |
 | `Subscription` | A workspace's plan and lifecycle | One per organization (OneToOne); plan, status, seats, period |
 | `Invoice` | A billing charge | Unique `number`; amount, currency, period, status |
+| `PayrollProfile` | Per-employee statutory settings | OneToOne employee; PAN/UAN, regime, PT state, PF options |
+| `PayrollStatutory` | Frozen statutory breakdown of a payslip | OneToOne payroll; PF/ESI/PT/TDS, employer contributions |
 
 ## Tables
 

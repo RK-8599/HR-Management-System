@@ -127,6 +127,7 @@ def payslip(request, pk):
     lines = list(payroll.lines.all())
     return render(request, "core/payslip.html", {"payroll": payroll, "employee": payroll.employee,
         "earnings": payroll.gross_salary, "deductions_total": payroll.total_deductions,
+        "statutory": getattr(payroll, "statutory", None),
         "lines": lines, "section": "payroll"})
 
 

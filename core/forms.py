@@ -18,6 +18,7 @@ from .models import (  # noqa: F401
     JobPosting,
     LeaveRequest,
     Payroll,
+    PayrollProfile,
     Review,
     ReviewCycle,
     SalaryComponent,
@@ -313,3 +314,10 @@ class SignupForm(forms.Form):
             except forms.ValidationError as e:
                 self.add_error("password1", e)
         return cleaned
+
+
+class PayrollProfileForm(StyledModelForm):
+    class Meta:
+        model = PayrollProfile
+        fields = ["pan", "uan", "pf_account_number", "esi_number", "tax_regime",
+                  "pt_state", "pf_enabled", "pf_on_ceiling", "chapter_via_declared"]

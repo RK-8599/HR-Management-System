@@ -28,6 +28,13 @@ work end-to-end, rather than many shallow ones.
 - **Employee documents**: upload contracts, ID proofs and certificates with
   per-document visibility and access-controlled download.
 
+### India payroll compliance
+- A pure, unit-tested statutory engine: Provident Fund (EPF/EPS), ESI, professional
+  tax (state slabs) and TDS (new & old regime, FY 2025-26).
+- Per-employee statutory profiles (PAN/UAN, regime, PT state), statutory lines on
+  every payslip (screen + PDF), and a monthly compliance register. See
+  [`INDIA_PAYROLL.md`](INDIA_PAYROLL.md).
+
 ### Billing & subscriptions
 - Free / Growth / Enterprise plans (INR) with a pluggable payment gateway
   (Razorpay-ready; a manual gateway makes the flow work with no keys).
@@ -84,13 +91,13 @@ half-built inclusion here:
 
 1. **Single sign-on (SSO)** — SAML / OIDC ("Sign in with Google/Microsoft") and
    WebAuthn passkeys as a stronger second factor, ideally per-tenant.
-2. **India payroll compliance** — PF / ESI / TDS / professional tax, Form 16,
-   the regulated core that makes it a true payroll product.
-3. **Live payments** — wire the Razorpay gateway stub to real checkout and
+2. **Live payments** — wire the Razorpay gateway stub to real checkout and
    webhooks, plus dunning for failed renewals.
+3. **Payroll filings** — Form 16, EPFO/ESIC challans and e-TDS returns on top of
+   the statutory engine.
 
-> Applicant tracking (ATS), performance management, multi-tenancy and billing
-> were on this list and have now shipped — see the matching sections under "Delivered" above.
+> Applicant tracking (ATS), performance management, multi-tenancy, billing and
+> India payroll compliance were on this list and have now shipped — see the matching sections under "Delivered" above.
 
 ## Also under consideration
 

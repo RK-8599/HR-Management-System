@@ -68,6 +68,22 @@ def render_payslip(payroll):
     deductions = [("Deductions", payroll.deductions)] if payroll.deductions else []
     for line in payroll.lines.all():
         (earnings if line.kind == "earning" else deductions).append((line.name, line.amount))
+    statutory = getattr(payroll, "statutory", None)
+    employer_rows = []
+    if statutory:
+        if statutory.pf_employee:
+            deductions.append(("Provident Fund (employee)", statutory.pf_employee))
+        if statutory.esi_applicable:
+            deductions.append(("ESI (employee)", statutory.esi_employee))
+        if statutory.professional_tax:
+            deductions.append(("Professional tax", statutory.professional_tax))
+        if statutory.tds:
+            deductions.append((f"TDS (income tax · {statutory.regime} regime)", statutory.tds))
+        if statutory.pf_employer_epf or statutory.pf_employer_eps:
+            employer_rows += [("Provident Fund — EPF", statutory.pf_employer_epf),
+                              ("Pension — EPS", statutory.pf_employer_eps)]
+        if statutory.esi_applicable:
+            employer_rows.append(("ESI (employer)", statutory.esi_employer))
 
     def section(title, rows, start_y):
         c.setFillColor(INK); c.setFont("Helvetica-Bold", 10)
@@ -102,8 +118,19 @@ def render_payslip(payroll):
     c.drawString(x + 5 * mm, y, "NET PAY")
     c.drawRightString(w - 25 * mm, y, _money(payroll.net_salary))
 
+    if employer_rows:
+        y -= 16 * mm
+        y = section("EMPLOYER CONTRIBUTIONS", employer_rows, y)
+        y -= 2 * mm
+        c.setFont("Helvetica-Bold", 10); c.setFillColor(INK)
+        c.drawString(x, y, "Cost to company (month)")
+        c.drawRightString(w - 20 * mm, y, _money(statutory.ctc_month))
+
     c.setFillColor(MUTED); c.setFont("Helvetica", 8)
-    c.drawString(x, 18 * mm, "This is a system-generated payslip. Statutory tax is not calculated by this system.")
+    note = ("Statutory figures (PF, ESI, professional tax, TDS) computed for India per FY 2025-26 rules. "
+            "TDS is an s.192 estimate; reconcile at year end." if statutory
+            else "This is a system-generated payslip.")
+    c.drawString(x, 18 * mm, note)
     c.showPage(); c.save()
     buf.seek(0)
     return FileResponse(buf, as_attachment=True,

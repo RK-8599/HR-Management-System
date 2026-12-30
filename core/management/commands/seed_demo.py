@@ -25,12 +25,14 @@ from core.models import (
     Organization,
     PayComponent,
     Payroll,
+    PayrollProfile,
     Review,
     ReviewCycle,
     SalaryComponent,
     working_dates,
 )
 from core.services_hr import assign_checklist
+from core.services_payroll import finalize_payroll
 
 DEPARTMENTS = [
     ("Engineering", "Software development and technology"),
@@ -74,9 +76,21 @@ class Command(BaseCommand):
             on_leave = person.leaves.filter(status="approved", start_date__lte=today, end_date__gte=today).exists()
             Attendance.objects.get_or_create(employee=person, date=today, defaults={
                 "status": "leave" if on_leave else "present" if i < 5 else "absent", "remarks": "Demo record"})
-            Payroll.objects.get_or_create(employee=person, month=today.replace(day=1), defaults={
-                "basic_salary": person.monthly_salary, "allowances": Decimal(2000), "deductions": Decimal(500),
-                "paid": i < 4, "paid_at": timezone.now() if i < 4 else None})
+            # Statutory profile: Karnataka PT for all; put the manager on the old
+            # regime so the demo payslip shows TDS.
+            profile = PayrollProfile.objects.get_or_create(employee=person)[0]
+            profile.pt_state = "KA"
+            profile.tax_regime = "old" if code == "EMP001" else "new"
+            profile.pan = f"ABCDE{1000 + i}F"
+            profile.uan = f"1000{i:08d}"
+            profile.save()
+            payroll, made = Payroll.objects.get_or_create(
+                employee=person, month=today.replace(day=1), defaults={
+                    "basic_salary": person.monthly_salary, "allowances": Decimal(2000),
+                    "deductions": Decimal(500),
+                    "paid": i < 4, "paid_at": timezone.now() if i < 4 else None})
+            if made:
+                finalize_payroll(payroll)  # compute PF/ESI/PT/TDS for the demo payslip
         for code, status, leave_type, offset, reason in LEAVES:
             if people[code].leaves.exists():
                 continue

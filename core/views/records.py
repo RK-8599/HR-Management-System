@@ -237,6 +237,9 @@ def save_record(request, section, form):
     form.save()
     if section == "employees":
         services.sync_account(form.instance)
+    if section == "payroll":
+        from ..services_payroll import finalize_payroll
+        finalize_payroll(form.instance)
 
 
 

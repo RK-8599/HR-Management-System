@@ -9,6 +9,20 @@ captured in the default light theme unless noted.
 
 ---
 
+## India payroll compliance
+
+![Statutory compliance register](images/payroll-compliance.png)
+
+Every payslip carries India's statutory deductions, computed automatically:
+**Provident Fund** (EPF/EPS), **ESI**, **professional tax** (state slabs) and
+**TDS** (new or old regime, FY 2025-26). Each employee has a statutory profile
+(PAN/UAN, regime, PT state), the payslip shows employee deductions, employer
+contributions and cost-to-company, and the monthly **compliance register** totals
+PF/ESI/PT/TDS across the workforce for remittance. See
+[`INDIA_PAYROLL.md`](INDIA_PAYROLL.md).
+
+---
+
 ## Workspaces (multi-tenant)
 
 ![Create your workspace](images/signup.png)

@@ -7,7 +7,8 @@
   <a class="button secondary" href="{% url 'request_regularization' %}">Fix attendance</a>
   <a class="button" href="{% url 'apply_leave' %}">{% icon 'plus' 16 %} Request leave</a>{% endif %}
   {% if can_invite %}<form method="post" action="{% url 'invite' employee.pk %}">{% csrf_token %}<button class="button secondary" type="submit">{% icon 'mail' 16 %} Invite</button></form>{% endif %}
-  {% if can_edit %}<a class="button" href="{% url 'edit_record' 'employees' employee.pk %}">{% icon 'edit' 16 %} Edit</a>{% endif %}</div></div>
+  {% if can_edit %}<a class="button secondary" href="{% url 'statutory_profile' employee.pk %}">{% icon 'shield' 16 %} Statutory</a>
+  <a class="button" href="{% url 'edit_record' 'employees' employee.pk %}">{% icon 'edit' 16 %} Edit</a>{% endif %}</div></div>
 
 <div class="card panel">
   <div class="profile-hero"><span class="person-avatar">{{ employee.first_name|first }}{{ employee.last_name|first }}</span><div class="grow"><h1 class="h-lg">{{ employee.full_name }}</h1><p class="muted">{{ employee.designation }} · {{ employee.department }}</p></div><span class="badge {{ employee.status }}">{{ employee.get_status_display }}</span></div>

@@ -100,6 +100,73 @@ class PayrollComponent(models.Model):
         return f"{self.name}: {self.amount}"
 
 
+class PayrollProfile(models.Model):
+    """Per-employee statutory payroll settings (India). Accessed via the
+    employee, which is already tenant-scoped, so it needs no tenant key."""
+
+    class Regime(models.TextChoices):
+        NEW = "new", "New regime"
+        OLD = "old", "Old regime"
+
+    PT_STATE_CHOICES = [("", "No professional tax")] + [
+        (code, name) for code, name in [
+            ("KA", "Karnataka"), ("MH", "Maharashtra"), ("WB", "West Bengal"),
+            ("TN", "Tamil Nadu"), ("TG", "Telangana"), ("AP", "Andhra Pradesh"),
+            ("GJ", "Gujarat"), ("MP", "Madhya Pradesh")]]
+
+    employee = models.OneToOneField("Employee", on_delete=models.CASCADE, related_name="payroll_profile")
+    pan = models.CharField("PAN", max_length=10, blank=True)
+    uan = models.CharField("UAN", max_length=12, blank=True, help_text="PF Universal Account Number.")
+    pf_account_number = models.CharField(max_length=30, blank=True)
+    esi_number = models.CharField(max_length=20, blank=True)
+    tax_regime = models.CharField(max_length=3, choices=Regime.choices, default=Regime.NEW)
+    pt_state = models.CharField("Professional-tax state", max_length=2, blank=True,
+                                choices=PT_STATE_CHOICES)
+    pf_enabled = models.BooleanField("Provident Fund", default=True)
+    pf_on_ceiling = models.BooleanField("Cap PF at wage ceiling", default=True,
+                                        help_text="Contribute on ₹15,000 rather than full basic.")
+    chapter_via_declared = models.DecimalField("Chapter VI-A declared", max_digits=12, decimal_places=2,
+                                               default=0, validators=[MinValueValidator(0)],
+                                               help_text="80C/80D etc. Used only in the old regime.")
+
+    def __str__(self):
+        return f"Payroll profile: {self.employee}"
+
+
+class PayrollStatutory(models.Model):
+    """Frozen statutory breakdown for one payslip (India)."""
+    payroll = models.OneToOneField("Payroll", on_delete=models.CASCADE, related_name="statutory")
+    regime = models.CharField(max_length=3, default="new")
+    pf_wages = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    pf_employee = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    pf_employer_epf = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    pf_employer_eps = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    esi_applicable = models.BooleanField(default=False)
+    esi_wages = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    esi_employee = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    esi_employer = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    professional_tax = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tds = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    taxable_income = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    computed_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def employee_deductions(self):
+        return self.pf_employee + self.esi_employee + self.professional_tax + self.tds
+
+    @property
+    def employer_contributions(self):
+        return self.pf_employer_epf + self.pf_employer_eps + self.esi_employer
+
+    @property
+    def ctc_month(self):
+        """Monthly cost to company = gross + employer statutory contributions."""
+        return self.payroll.gross_salary + self.employer_contributions
+
+    def __str__(self):
+        return f"Statutory: {self.payroll}"
+
+
 class Announcement(TenantOwned):
     title = models.CharField(max_length=150)
     body = models.TextField(max_length=4000)

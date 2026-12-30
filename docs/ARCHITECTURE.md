@@ -162,6 +162,15 @@ scripts, and a test (`test_pages_have_no_inline_code`) enforces it. Charts and
 icons are server-rendered SVG (`core/templatetags/ui.py`), so no client chart
 library is shipped.
 
+## India payroll engine
+
+Statutory payroll (PF, ESI, professional tax, TDS) is a **pure function layer**
+(`core/payroll_india.py`): Decimal maths with no models or I/O, so it is unit-tested
+directly against the statute. A thin service (`services_payroll.py`) reads the
+employee's `PayrollProfile`, calls the engine, and freezes the result onto the
+payslip as `PayrollStatutory`. This keeps the regulated maths isolated, auditable
+and swappable per financial year. See [`INDIA_PAYROLL.md`](INDIA_PAYROLL.md).
+
 ## Multi-tenancy
 
 PeopleHub is a shared-database, shared-schema multi-tenant app. `Organization` is

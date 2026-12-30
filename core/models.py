@@ -279,8 +279,14 @@ class Payroll(TenantOwned):
         return self.basic_salary + self.allowances + self._component_totals()[0]
 
     @property
+    def statutory_deductions(self):
+        """Employee-side statutory deductions (PF/ESI/PT/TDS), if computed."""
+        statutory = getattr(self, "statutory", None)
+        return statutory.employee_deductions if statutory else Decimal(0)
+
+    @property
     def total_deductions(self):
-        return self.deductions + self._component_totals()[1]
+        return self.deductions + self._component_totals()[1] + self.statutory_deductions
 
     @property
     def net_salary(self):
@@ -373,7 +379,7 @@ from .models_ats import (  # noqa: E402
     Interview,
     JobPosting,
 )
-from .models_hr import (  # noqa: E402  (placed last: these models reference the ones above)
+from .models_hr import (  # noqa: E402  (placed last: these models reference the ones above
     Announcement,
     AttendanceRegularization,
     ChecklistTemplate,
@@ -384,6 +390,8 @@ from .models_hr import (  # noqa: E402  (placed last: these models reference the
     Notification,
     PayComponent,
     PayrollComponent,
+    PayrollProfile,
+    PayrollStatutory,
     SalaryComponent,
 )
 from .models_perf import (  # noqa: E402
@@ -397,6 +405,8 @@ __all__ = [
     "working_dates", "Announcement", "AttendanceRegularization", "ChecklistTemplate",
     "ChecklistTemplateItem", "EmployeeChecklist", "EmployeeChecklistItem", "EmployeeDocument",
     "Notification", "PayComponent", "PayrollComponent", "SalaryComponent",
+    "PayrollProfile", "PayrollStatutory",
     "Application", "ApplicationNote", "Candidate", "Interview", "JobPosting",
     "Goal", "Review", "ReviewCycle",
+    "Organization", "Membership", "Subscription", "Invoice",
 ]

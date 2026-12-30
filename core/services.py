@@ -179,8 +179,8 @@ def generate_payroll(month):
             skipped += 1  # Not employed in that month.
             continue
         payroll.save()
-        from .services_hr import snapshot_components
-        snapshot_components(payroll)
+        from .services_payroll import finalize_payroll
+        finalize_payroll(payroll)
         created += 1
     return created, skipped
 

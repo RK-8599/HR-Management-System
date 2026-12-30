@@ -21,6 +21,9 @@ operational hardening expected of a production HR product.
 - **Billing & subscriptions** — Free/Growth/Enterprise plans in INR, a pluggable
   payment gateway (Razorpay-ready; a manual gateway works with no keys), paid
   invoices, seat limits and owner-only billing ([`docs/BILLING.md`](docs/BILLING.md)).
+- **India payroll compliance** — a pure, unit-tested statutory engine for PF (EPF/EPS),
+  ESI, professional tax and TDS (new & old regime, FY 2025-26), surfaced on payslips
+  and a monthly compliance register ([`docs/INDIA_PAYROLL.md`](docs/INDIA_PAYROLL.md)).
 - **Premium, accessible UI** — a cohesive design system with self-hosted type
   (Inter + Space Grotesk), light/dark themes, server-rendered SVG charts and a
   strict Content-Security-Policy (no inline styles or scripts).
@@ -58,6 +61,10 @@ operational hardening expected of a production HR product.
 | Pricing & plans | Dashboard | Billing & seats |
 |---|---|---|
 | ![Pricing](docs/images/pricing.png) | ![Dashboard](docs/images/dashboard.png) | ![Billing](docs/images/billing.png) |
+
+| Statutory compliance register | Payslip (India statutory) | Employee statutory setup |
+|---|---|---|
+| ![Compliance](docs/images/payroll-compliance.png) | ![Payslip](docs/images/payslip.png) | ![Statutory](docs/images/payroll-statutory.png) |
 
 | Workspace signup | Reports & analytics | Employee profile |
 |---|---|---|
@@ -140,6 +147,7 @@ docker compose up -d --build
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Full feature tour with every screen |
 | [`docs/MULTITENANCY.md`](docs/MULTITENANCY.md) | How shared-DB multi-tenancy & isolation work |
 | [`docs/BILLING.md`](docs/BILLING.md) | Plans, the pluggable gateway, invoices & seat limits |
+| [`docs/INDIA_PAYROLL.md`](docs/INDIA_PAYROLL.md) | The PF/ESI/PT/TDS statutory engine & compliance register |
 | [`docs/API.md`](docs/API.md) | REST API: authentication, endpoints, scoping |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | What is built and what is planned next |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, layers, request flow, how it scales |
@@ -160,7 +168,7 @@ django-axes (lockout) · django-otp (TOTP MFA) · Docker · GitHub Actions.
 
 ## Tech at a glance
 
-- **~6,000 lines** of application code, **126 automated tests**, **90% coverage**,
+- **~6,800 lines** of application code, **161 automated tests**, **91% coverage**,
   passing on both SQLite and MySQL.
 - CI runs `ruff`, `bandit`, `pip-audit`, Django deploy checks and the full test
   matrix on every push.

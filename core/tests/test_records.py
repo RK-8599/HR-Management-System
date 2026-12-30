@@ -138,7 +138,11 @@ class PayrollTests(HRTestCase):
 
     def test_calculation_and_validation(self):
         self.add("payroll", self.data())
-        self.assertEqual(Payroll.objects.get().net_salary, Decimal(10500))
+        payroll = Payroll.objects.get()
+        # Gross 11,000 - manual 500 = 10,500 before statutory; net also nets off the
+        # auto-computed India statutory deductions (PF/ESI/PT/TDS).
+        self.assertEqual(payroll.gross_salary, Decimal(11000))
+        self.assertEqual(payroll.net_salary, Decimal(10500) - payroll.statutory_deductions)
         self.add("payroll", self.data(), status=200)
         self.assertContains(self.add("payroll", self.data(employee=self.other.pk, deductions="12000"), status=200), "cannot exceed")
         self.add("payroll", self.data(month="2019-12-01"), status=200)
